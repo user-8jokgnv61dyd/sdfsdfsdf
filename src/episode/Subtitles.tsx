@@ -1,11 +1,6 @@
 import { createTikTokStyleCaptions } from "@remotion/captions";
 import React, { useMemo } from "react";
-import {
-  AbsoluteFill,
-  spring,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion";
+import { spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { cast, SpeakerId } from "./script";
 import { TimedLine } from "./timeline";
 
@@ -27,10 +22,13 @@ const CUES: Record<string, string> = {
   "deep voice": "басом",
 };
 
-// Words closer together than this share one subtitle page.
-const PAGE_MS = 2600;
+// Words closer together than this share one subtitle page: two to four words at a time.
+const PAGE_MS = 1100;
 
-/** Speaker chip and the line's words, lighting up as they are spoken. */
+/**
+ * Speaker chip and the line's words, lighting up as they are spoken. Sits in
+ * the lower middle of the frame, clear of the TikTok and Shorts interface.
+ */
 export const Subtitle: React.FC<{ line: TimedLine }> = ({ line }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -47,33 +45,37 @@ export const Subtitle: React.FC<{ line: TimedLine }> = ({ line }) => {
   );
   // Keep the last page on screen through pauses instead of flickering off.
   const page = pages.filter((p) => p.startMs <= timeMs).at(-1) ?? pages[0];
-
-  const cueName = /\[([^\]]+)\]/.exec(line.text)?.[1] ?? "";
-  const enter = spring({
-    frame,
+  const pageFrame = page ? frame - Math.round((page.startMs / 1000) * fps) : frame;
+  const pop = spring({
+    frame: Math.max(0, pageFrame),
     fps,
-    config: { damping: 200 },
-    durationInFrames: 6,
+    config: { damping: 13, stiffness: 240 },
+    durationInFrames: 8,
   });
 
+  const cueName = /\[([^\]]+)\]/.exec(line.text)?.[1] ?? "";
+
   return (
-    <AbsoluteFill
+    <div
       style={{
-        justifyContent: "flex-end",
+        position: "absolute",
+        left: 60,
+        right: 60,
+        top: 1180,
+        display: "flex",
+        flexDirection: "column",
         alignItems: "center",
-        paddingBottom: 54,
-        opacity: enter,
       }}
     >
       <div
         style={{
-          marginBottom: 10,
+          marginBottom: 14,
           padding: "4px 22px 6px",
           borderRadius: 999,
           backgroundColor: accent,
           border: `5px solid ${INK}`,
           color: INK,
-          fontSize: 34,
+          fontSize: 32,
           fontWeight: 800,
           whiteSpace: "nowrap",
         }}
@@ -85,17 +87,18 @@ export const Subtitle: React.FC<{ line: TimedLine }> = ({ line }) => {
       </div>
       <div
         style={{
-          maxWidth: 1560,
           textAlign: "center",
-          fontSize: 66,
+          fontSize: 82,
           fontWeight: 800,
-          lineHeight: 1.2,
+          lineHeight: 1.16,
           color: "#fff",
-          WebkitTextStroke: `12px ${INK}`,
+          textTransform: "uppercase",
+          WebkitTextStroke: `14px ${INK}`,
           paintOrder: "stroke fill",
           textWrap: "balance",
           // The outline eats into the gaps between words, so they are widened.
-          wordSpacing: "0.28em",
+          wordSpacing: "0.22em",
+          scale: 0.9 + 0.1 * pop,
         }}
       >
         {page
@@ -107,13 +110,9 @@ export const Subtitle: React.FC<{ line: TimedLine }> = ({ line }) => {
                   <span
                     style={{
                       display: "inline-block",
-                      color: active
-                        ? accent
-                        : timeMs >= token.fromMs
-                          ? "#fff"
-                          : "rgba(255,255,255,0.7)",
-                      scale: active ? 1.05 : 1,
-                      translate: active ? "0px -5px" : undefined,
+                      color: active ? accent : "#fff",
+                      opacity: timeMs >= token.fromMs ? 1 : 0.75,
+                      scale: active ? 1.06 : 1,
                     }}
                   >
                     {token.text.trim()}
@@ -123,6 +122,6 @@ export const Subtitle: React.FC<{ line: TimedLine }> = ({ line }) => {
             })
           : line.text.replace(/\[[^\]]*\]\s*/g, "")}
       </div>
-    </AbsoluteFill>
+    </div>
   );
 };
