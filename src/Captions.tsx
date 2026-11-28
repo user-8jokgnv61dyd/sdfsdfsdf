@@ -43,6 +43,7 @@ export const Captions: React.FC<{
           textAlign: "center",
           whiteSpace: "pre-wrap",
           textWrap: "balance",
+          textShadow: "0 2px 12px rgba(0,0,0,0.85)",
         }}
       >
         {page ? (
