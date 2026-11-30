@@ -13,8 +13,8 @@ export const RemotionRoot: React.FC = () => {
         component={Episode}
         durationInFrames={1}
         fps={FPS}
-        width={1920}
-        height={1080}
+        width={1080}
+        height={1920}
         defaultProps={{ shots: [] }}
         calculateMetadata={calculateEpisodeMetadata}
       />
