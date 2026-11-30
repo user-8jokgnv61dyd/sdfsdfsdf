@@ -118,13 +118,13 @@ export const episode: EpisodeShot[] = [
       {
         id: "c-03",
         speaker: "narrator",
-        text: "Степан, твой лучший друг, медленно поворачивается.",
-        hot: { yellow: ["медленно"] },
+        text: "Степан, мудак, медленно поворачивается.",
+        hot: { yellow: ["медленно"], red: ["мудак"] },
       },
       {
         id: "c-04",
         speaker: "stepan",
-        text: "[whispers] Иди. Я прикрою.",
+        text: "[whispers] Иди, ссыкло. Я прикрою.",
       },
     ],
   },
@@ -188,8 +188,8 @@ export const episode: EpisodeShot[] = [
       {
         id: "b-05",
         speaker: "narrator",
-        text: "Третья. Кто-то не смыл. Судя по запаху — ещё в прошлой четверти.",
-        hot: { red: ["смыл"], yellow: ["прошлой", "четверти"] },
+        text: "Третья. Кто-то насрал и не смыл. Судя по запаху — ещё в прошлой четверти.",
+        hot: { red: ["насрал", "смыл"], yellow: ["прошлой", "четверти"] },
       },
     ],
   },
@@ -212,8 +212,8 @@ export const episode: EpisodeShot[] = [
       {
         id: "r3-03",
         speaker: "narrator",
-        text: "Бумага. Мыло. Замок. Пахнет ромашкой.",
-        hot: { yellow: ["ромашкой"] },
+        text: "Бумага. Мыло. Замок. Никто не срёт мимо. Пахнет ромашкой.",
+        hot: { yellow: ["ромашкой"], red: ["срёт"] },
       },
     ],
   },
@@ -254,7 +254,7 @@ export const episode: EpisodeShot[] = [
       {
         id: "r4-02",
         speaker: "egor",
-        text: "[deep voice] Занято.",
+        text: "[deep voice] Занято, блядь.",
         pauseAfter: 0.3,
       },
       {
@@ -272,8 +272,8 @@ export const episode: EpisodeShot[] = [
       {
         id: "p-01",
         speaker: "narrator",
-        text: "А потом смотришь направо. Бумаги нет.",
-        hot: { red: ["бумаги", "нет"] },
+        text: "А потом смотришь направо. Бумаги нет. Пиздец.",
+        hot: { red: ["бумаги", "нет", "пиздец"] },
         pauseAfter: 0.3,
       },
       {
@@ -285,7 +285,7 @@ export const episode: EpisodeShot[] = [
       {
         id: "p-03",
         speaker: "stepan",
-        text: "Бери. Там всё равно одни твои двойки.",
+        text: "Бери, придурок. Там всё равно одни твои двойки.",
       },
     ],
   },
@@ -310,7 +310,7 @@ export const episode: EpisodeShot[] = [
       {
         id: "e-01",
         speaker: "narrator",
-        text: "А ты бы признался? Пиши в комментариях.",
+        text: "А ты бы признался? Пиши в комментариях, засранец.",
         hot: { yellow: ["признался"] },
       },
     ],
