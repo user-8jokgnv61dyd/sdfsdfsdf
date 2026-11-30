@@ -1,0 +1,38 @@
+# Sound effect credits
+
+- boom.wav: synthesized by scripts/make-sfx.ts
+- hit.wav: synthesized by scripts/make-sfx.ts
+- whoosh.wav: downloaded from https://remotion.media/whoosh.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- whoosh-long.wav: synthesized by scripts/make-sfx.ts
+- whip.wav: downloaded from https://remotion.media/whip.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- riser.wav: synthesized by scripts/make-sfx.ts
+- sting.wav: synthesized by scripts/make-sfx.ts
+- stamp.wav: synthesized by scripts/make-sfx.ts
+- pop.wav: synthesized by scripts/make-sfx.ts
+- tick.wav: synthesized by scripts/make-sfx.ts
+- ding.wav: downloaded from https://remotion.media/ding.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- buzzer.wav: synthesized by scripts/make-sfx.ts
+- shutter.wav: downloaded from https://remotion.media/shutter-modern.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- record-scratch.wav: downloaded from https://remotion.media/record-scratch.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- vine-boom.wav: downloaded from https://remotion.media/vine-boom.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- gurgle.wav: synthesized by scripts/make-sfx.ts
+- gurgle-big.wav: synthesized by scripts/make-sfx.ts
+- knock.wav: synthesized by scripts/make-sfx.ts
+- rattle.wav: synthesized by scripts/make-sfx.ts
+- steps-slow.wav: synthesized by scripts/make-sfx.ts
+- steps-away.wav: synthesized by scripts/make-sfx.ts
+- choir.wav: synthesized by scripts/make-sfx.ts
+- flush.wav: synthesized by scripts/make-sfx.ts
+- slide.wav: synthesized by scripts/make-sfx.ts
+- toot.wav: synthesized by scripts/make-sfx.ts
+- bell.wav: synthesized by scripts/make-sfx.ts
+- exhale.wav: synthesized by scripts/make-sfx.ts
+- drip.wav: synthesized by scripts/make-sfx.ts
+- amb-classroom.wav: synthesized by scripts/make-sfx.ts
+- amb-corridor.wav: synthesized by scripts/make-sfx.ts
+- amb-restroom.wav: synthesized by scripts/make-sfx.ts
+- ticking.wav: synthesized by scripts/make-sfx.ts
+- heartbeat.wav: synthesized by scripts/make-sfx.ts
+- flies.wav: synthesized by scripts/make-sfx.ts
+- pulse.wav: synthesized by scripts/make-sfx.ts
+- steps-penguin.wav: synthesized by scripts/make-sfx.ts
