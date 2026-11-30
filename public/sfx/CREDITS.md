@@ -1,0 +1,38 @@
+# Sound effect credits
+
+- boom.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- hit.wav: synthesized by scripts/make-sfx.ts
+- whoosh.wav: downloaded from https://remotion.media/whoosh.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- whoosh-long.wav: synthesized by scripts/make-sfx.ts
+- whip.wav: downloaded from https://remotion.media/whip.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- riser.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- sting.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- stamp.wav: synthesized by scripts/make-sfx.ts
+- pop.wav: synthesized by scripts/make-sfx.ts
+- tick.wav: synthesized by scripts/make-sfx.ts
+- ding.wav: downloaded from https://remotion.media/ding.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- buzzer.wav: synthesized by scripts/make-sfx.ts
+- shutter.wav: downloaded from https://remotion.media/shutter-modern.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- record-scratch.wav: downloaded from https://remotion.media/record-scratch.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- vine-boom.wav: downloaded from https://remotion.media/vine-boom.wav (Remotion sound effects, MIT license, no attribution required, https://www.remotion.dev/docs/sfx); converted to 44.1 kHz 16-bit, leading silence trimmed, peak-normalized to -3 dBFS
+- gurgle.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- gurgle-big.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- knock.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- rattle.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- steps-slow.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- steps-away.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- choir.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- flush.wav: synthesized by scripts/make-sfx.ts
+- slide.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- toot.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- bell.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- exhale.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- drip.wav: synthesized by scripts/make-sfx.ts
+- amb-classroom.wav: synthesized by scripts/make-sfx.ts
+- amb-corridor.wav: synthesized by scripts/make-sfx.ts
+- amb-restroom.wav: synthesized by scripts/make-sfx.ts
+- ticking.wav: synthesized by scripts/make-sfx.ts
+- heartbeat.wav: synthesized by scripts/make-sfx.ts
+- flies.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- pulse.wav: synthesized by scripts/make-sfx.ts
+- steps-penguin.wav: synthesized by scripts/make-sfx.ts

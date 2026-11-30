@@ -47,6 +47,7 @@ const argValue = (flag: string) => {
 const synthesize = async (
   text: string,
   voiceId: string,
+  speed: number,
 ): Promise<TimestampedSpeech> => {
   const url = `${baseUrl}/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`;
   const response = await fetch(url, {
@@ -55,7 +56,11 @@ const synthesize = async (
       "xi-api-key": apiKey ?? "",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ text, model_id: modelId }),
+    body: JSON.stringify({
+      text,
+      model_id: modelId,
+      ...(speed === 1 ? {} : { voice_settings: { speed } }),
+    }),
   });
 
   if (!response.ok) {
@@ -235,7 +240,15 @@ const main = async () => {
 
   for (const line of lines) {
     const hash = createHash("sha256")
-      .update(JSON.stringify([line.text, line.voiceId, modelId]))
+      .update(
+        JSON.stringify([
+          line.text,
+          line.voiceId,
+          modelId,
+          line.direction,
+          line.speed,
+        ]),
+      )
       .digest("hex");
     const cached = previous?.lines.find(
       (entry) => entry.id === line.id && entry.hash === hash,
@@ -269,7 +282,12 @@ const main = async () => {
         extension = source.extension.toLowerCase();
       }
     } else {
-      const speech = await synthesize(line.text, line.voiceId);
+      // The speaker's delivery cue is sent but, like every cue, left out of the captions.
+      const speech = await synthesize(
+        [line.direction, line.text].filter(Boolean).join(" "),
+        line.voiceId,
+        line.speed,
+      );
       audio = Buffer.from(speech.audio_base64, "base64");
       captions = speech.alignment ? alignmentToCaptions(speech.alignment) : [];
     }
