@@ -182,6 +182,7 @@ const hookSound: ShotDef["sound"] = (shot) => {
       { name: "flies", from: scary, to: timer, volume: 0.2 },
     ],
     cues: [
+      { name: "gurgle", at: grab + 2, volume: 0.7 },
       { name: "hit", at: grab, volume: 0.7 },
       { name: "riser", at: scary - 60, volume: 0.45 },
       { name: "whoosh-long", at: scary - 4, volume: 0.6 },
@@ -369,6 +370,10 @@ const classSound: ShotDef["sound"] = (shot) => {
   return {
     loops: [],
     cues: [
+      { name: "chalk", at: p.algebra + 2, volume: 0.8 },
+      { name: "gasp", at: p.everyone + 2, volume: 0.7 },
+      { name: "giggle", at: p.whole + 8, volume: 0.5 },
+      { name: "creak", at: p.slowly, volume: 0.9 },
       { name: "whoosh-long", at: 0, volume: 0.5 },
       { name: "whip", at: p.algebra, volume: 0.6 },
       { name: "whoosh", at: p.cutlet - 1, volume: 0.8 },
@@ -542,6 +547,11 @@ const rule1Sound: ShotDef["sound"] = (shot) => {
       { name: "steps-penguin", from: p.penguin, to: p.route, volume: 0.55 },
     ],
     cues: [
+      { name: "skid", at: p.dont - 3, volume: 0.8 },
+      { name: "whistle", at: p.alert + 3, volume: 0.45 },
+      { name: "blip", at: p.map + 4, volume: 0.6 },
+      { name: "blip", at: p.route + 4, volume: 0.6 },
+      { name: "blip", at: p.route + 16, volume: 0.6 },
       { name: "whoosh-long", at: 0, volume: 0.6 },
       { name: "stamp", at: p.a.from + 3, volume: 0.9 },
       { name: "boom", at: p.a.from + 3, volume: 0.6 },
@@ -778,6 +788,13 @@ const boothsSound: ShotDef["sound"] = (shot) => {
       { name: "flies", from: p.open, to: shot.durationInFrames, volume: 0.2 },
     ],
     cues: [
+      { name: "door-creak", at: p.first - 2, volume: 0.8 },
+      { name: "notify", at: p.meme + 6, volume: 0.7 },
+      { name: "laugh", at: p.memeWord + 4, volume: 0.55 },
+      { name: "door-creak", at: p.second, volume: 0.7 },
+      { name: "squelch", at: p.wet - 4, volume: 0.9 },
+      { name: "door-creak", at: p.open - 10, volume: 0.9 },
+      { name: "gag", at: p.smell - 4, volume: 0.7 },
       { name: "whoosh-long", at: 0, volume: 0.6 },
       { name: "drip", at: 12, volume: 0.6 },
       { name: "whip", at: p.first, volume: 0.7 },
@@ -943,6 +960,9 @@ const rule3Sound: ShotDef["sound"] = (shot) => {
   return {
     loops: [],
     cues: [
+      { name: "door-creak", at: p.named + 3, volume: 0.7 },
+      { name: "harp", at: p.inside, volume: 0.6 },
+      { name: "sniff", at: p.flower + 6, volume: 0.9 },
       { name: "whoosh-long", at: 0, volume: 0.6 },
       { name: "stamp", at: p.a.from + 3, volume: 0.9 },
       { name: "boom", at: p.a.from + 3, volume: 0.6 },
@@ -1118,6 +1138,8 @@ const blissSound: ShotDef["sound"] = (shot) => {
   return {
     loops: [],
     cues: [
+      { name: "exhale", at: p.sit + 20, volume: 0.6 },
+      { name: "gulp", at: p.steps + 14, volume: 0.9 },
       { name: "whoosh-long", at: 0, volume: 0.5 },
       { name: "hit", at: p.sit, volume: 0.6 },
       { name: "ding", at: p.sit + 4, volume: 0.7 },
@@ -1259,6 +1281,7 @@ const rule4Sound: ShotDef["sound"] = (shot) => {
   return {
     loops: [{ name: "heartbeat", from: 0, to: p.answer, volume: 0.8 }],
     cues: [
+      { name: "gulp", at: p.quiet + 2, volume: 0.8 },
       { name: "whip", at: 0, volume: 0.6 },
       { name: "stamp", at: p.a.from + 3, volume: 0.9 },
       { name: "boom", at: p.a.from + 3, volume: 0.6 },
@@ -1379,10 +1402,11 @@ const paperSound: ShotDef["sound"] = (shot) => {
   return {
     loops: [],
     cues: [
+      { name: "trombone", at: p.none + 12, volume: 0.65 },
+      { name: "vine-boom", at: cue(p.a, "пиздец", 0.9), volume: 0.5 },
       { name: "riser", at: p.none - 60, volume: 0.5 },
       { name: "record-scratch", at: p.none, volume: 0.75 },
       { name: "hit", at: p.none, volume: 0.8 },
-      { name: "buzzer", at: p.none + 10, volume: 0.28 },
       { name: "whoosh", at: p.door - 1, volume: 0.7 },
       { name: "slide", at: p.door + 4, volume: 1 },
       { name: "whip", at: p.take, volume: 0.6 },
@@ -1482,6 +1506,8 @@ const finalSound: ShotDef["sound"] = (shot) => {
       },
     ],
     cues: [
+      { name: "giggle", at: 8, volume: 0.35 },
+      { name: "gulp", at: p.straight + 8, volume: 0.9 },
       { name: "bell", at: 0, volume: 0.5 },
       { name: "whoosh-long", at: 0, volume: 0.5 },
       { name: "whip", at: p.seek, volume: 0.6 },
@@ -1531,6 +1557,8 @@ const ctaSound: ShotDef["sound"] = (shot) => {
   return {
     loops: [],
     cues: [
+      { name: "typing", at: 16, volume: 0.6 },
+      { name: "notify", at: p.subscribe + 16, volume: 0.6 },
       { name: "whoosh-long", at: 0, volume: 0.6 },
       { name: "boom", at: 2, volume: 0.6 },
       { name: "pop", at: 10, volume: 0.6 },

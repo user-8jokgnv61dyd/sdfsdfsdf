@@ -165,6 +165,91 @@ export const SFX = {
     seconds: 1,
     loop: true,
   },
+  chalk: {
+    file: "sfx/chalk.wav",
+    seconds: 1.2,
+    loop: false,
+  },
+  gasp: {
+    file: "sfx/gasp.wav",
+    seconds: 1.2,
+    loop: false,
+  },
+  giggle: {
+    file: "sfx/giggle.wav",
+    seconds: 2,
+    loop: false,
+  },
+  creak: {
+    file: "sfx/creak.wav",
+    seconds: 1.28,
+    loop: false,
+  },
+  skid: {
+    file: "sfx/skid.wav",
+    seconds: 0.8,
+    loop: false,
+  },
+  whistle: {
+    file: "sfx/whistle.wav",
+    seconds: 0.68,
+    loop: false,
+  },
+  blip: {
+    file: "sfx/blip.wav",
+    seconds: 0.48,
+    loop: false,
+  },
+  "door-creak": {
+    file: "sfx/door-creak.wav",
+    seconds: 1.08,
+    loop: false,
+  },
+  laugh: {
+    file: "sfx/laugh.wav",
+    seconds: 2.2,
+    loop: false,
+  },
+  notify: {
+    file: "sfx/notify.wav",
+    seconds: 0.6,
+    loop: false,
+  },
+  squelch: {
+    file: "sfx/squelch.wav",
+    seconds: 0.68,
+    loop: false,
+  },
+  gag: {
+    file: "sfx/gag.wav",
+    seconds: 1.08,
+    loop: false,
+  },
+  harp: {
+    file: "sfx/harp.wav",
+    seconds: 1.6,
+    loop: false,
+  },
+  sniff: {
+    file: "sfx/sniff.wav",
+    seconds: 1.6,
+    loop: false,
+  },
+  gulp: {
+    file: "sfx/gulp.wav",
+    seconds: 0.68,
+    loop: false,
+  },
+  trombone: {
+    file: "sfx/trombone.wav",
+    seconds: 2,
+    loop: false,
+  },
+  typing: {
+    file: "sfx/typing.wav",
+    seconds: 1.262,
+    loop: false,
+  },
 } as const;
 
 export type SfxName = keyof typeof SFX;

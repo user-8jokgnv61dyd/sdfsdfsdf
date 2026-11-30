@@ -1052,6 +1052,13 @@ const downloaded = (name: string): Entry => ({
   source: DOWNLOADED[name],
 });
 
+// Sounds that exist only as an ElevenLabs take: there is nothing to synthesize.
+const generated = (): Entry => ({
+  make: null,
+  loop: false,
+  source: "ElevenLabs",
+});
+
 // Recorded-sounding takes made with ElevenLabs Sound Effects. They are kept as
 // they are; the synthesized version is only a fallback when the file is deleted.
 const GENERATED = new Set([
@@ -1106,6 +1113,23 @@ const REGISTRY: Record<string, Entry> = {
   flies: synth(flies, true),
   pulse: synth(pulse, true),
   "steps-penguin": synth(stepsPenguin, true),
+  chalk: generated(),
+  gasp: generated(),
+  giggle: generated(),
+  creak: generated(),
+  skid: generated(),
+  whistle: generated(),
+  blip: generated(),
+  "door-creak": generated(),
+  laugh: generated(),
+  notify: generated(),
+  squelch: generated(),
+  gag: generated(),
+  harp: generated(),
+  sniff: generated(),
+  gulp: generated(),
+  trombone: generated(),
+  typing: generated(),
 };
 
 // ------------------------------------------------------------------ I/O
@@ -1164,7 +1188,7 @@ for (const [name, entry] of Object.entries(REGISTRY)) {
     writeWav(file, buf);
     seconds = buf.length / SR;
   } else {
-    if (!existsSync(file)) throw new Error(`Missing downloaded file ${file}`);
+    if (!existsSync(file)) throw new Error(`Missing recorded file ${file}`);
     seconds = wavSeconds(file);
   }
   list.push({

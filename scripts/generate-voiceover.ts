@@ -64,9 +64,14 @@ const synthesize = async (
   });
 
   if (!response.ok) {
-    throw new Error(
-      `ElevenLabs responded ${response.status}: ${await response.text()}`,
-    );
+    const body = await response.text();
+    if (response.status === 402) {
+      throw new Error(
+        `ElevenLabs refused voice ${voiceId}: voices from its Voice Library need a paid plan when used through an API key. Upgrade the account, or voice the lines with scripts/voiceover-local.py. (${body})`,
+      );
+    }
+
+    throw new Error(`ElevenLabs responded ${response.status}: ${body}`);
   }
 
   return (await response.json()) as TimestampedSpeech;
