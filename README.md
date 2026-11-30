@@ -1,6 +1,6 @@
 # Егор делает
 
-Мультфильм для канала «Егор делает»: анимация на [Remotion](https://www.remotion.dev) (React), голоса и часть звуков — [ElevenLabs](https://elevenlabs.io).
+Мультфильм для канала «Егор делает»: анимация на [Remotion](https://www.remotion.dev) (React), голоса — локальная русская модель [Silero](https://github.com/snakers4/silero-models) или [ElevenLabs](https://elevenlabs.io), часть звуков — ElevenLabs.
 
 Ролик вертикальный, 1080×1920, под TikTok: крючок в первые секунды, обратный отсчёт, правила выживания, крупные субтитры с цветными словами, наезды камеры и звуковые эффекты.
 
@@ -40,6 +40,18 @@ pnpm render               # out/episode.mp4
 ```
 
 Озвучке нужен `ELEVENLABS_API_KEY` с правом Text to Speech: создайте `.env` по образцу `.env.example`. Ключ читается только скриптом озвучки и в видео не попадает.
+
+### Голоса без акцента
+
+Стандартные голоса ElevenLabs английские и по-русски говорят с акцентом, а русские голоса из его библиотеки через ключ работают только на платном тарифе. Поэтому сейчас ролик озвучен локальной русской моделью Silero:
+
+```console
+pip install torch numpy faster-whisper    # один раз; нужен ещё ffmpeg
+python scripts/voiceover-local.py         # озвучить всё
+python scripts/voiceover-local.py --only c-03,p-01
+```
+
+Кто каким голосом говорит и ударения в словах задаются в начале `scripts/voiceover-local.py`: новое слово из сценария стоит добавить в список ударений. Модель бесплатна только для некоммерческого использования (CC BY-NC-SA). `pnpm voiceover` и `generate-voices.bat` заменят эту озвучку голосами ElevenLabs из `script.ts`.
 
 Текст в квадратных скобках в репликах (`[whispers]`, `[shouting]`) — подсказка модели `eleven_v3`, как произносить. Он не озвучивается и не попадает в субтитры.
 
