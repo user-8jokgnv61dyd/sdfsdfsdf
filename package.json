@@ -34,6 +34,7 @@
     "render": "remotion render Episode out/episode.mp4",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src scripts && tsc"
+    "lint": "eslint src scripts && tsc",
+    "sfx": "node scripts/make-sfx.ts"
   }
 }
