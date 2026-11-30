@@ -124,7 +124,7 @@ export const episode: EpisodeShot[] = [
       {
         id: "c-04",
         speaker: "stepan",
-        text: "[whispers] Иди, ссыкло. Я прикрою.",
+        text: "[whispers] Не ссы. Иди, я прикрою.",
       },
     ],
   },
@@ -212,7 +212,7 @@ export const episode: EpisodeShot[] = [
       {
         id: "r3-03",
         speaker: "narrator",
-        text: "Бумага. Мыло. Замок. Никто не срёт мимо. Пахнет ромашкой.",
+        text: "Бумага. Мыло. Щеколда. Никто не срёт мимо. Пахнет ромашкой.",
         hot: { yellow: ["ромашкой"], red: ["срёт"] },
       },
     ],
