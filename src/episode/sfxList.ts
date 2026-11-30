@@ -140,21 +140,6 @@ export const SFX = {
     seconds: 0.6,
     loop: false,
   },
-  "amb-classroom": {
-    file: "sfx/amb-classroom.wav",
-    seconds: 10,
-    loop: true,
-  },
-  "amb-corridor": {
-    file: "sfx/amb-corridor.wav",
-    seconds: 10,
-    loop: true,
-  },
-  "amb-restroom": {
-    file: "sfx/amb-restroom.wav",
-    seconds: 10,
-    loop: true,
-  },
   ticking: {
     file: "sfx/ticking.wav",
     seconds: 4,
