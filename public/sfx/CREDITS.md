@@ -33,3 +33,20 @@
 - flies.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
 - pulse.wav: synthesized by scripts/make-sfx.ts
 - steps-penguin.wav: synthesized by scripts/make-sfx.ts
+- chalk.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- gasp.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- giggle.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- creak.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- skid.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- whistle.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- blip.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- door-creak.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- laugh.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- notify.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- squelch.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- gag.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- harp.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- sniff.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- gulp.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- trombone.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
+- typing.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
