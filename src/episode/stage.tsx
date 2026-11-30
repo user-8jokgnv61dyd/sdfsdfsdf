@@ -10,10 +10,17 @@ import {
 import { Egor, EGOR_HEIGHT_CM } from "../characters/Egor";
 import { Stepan, STEPAN_HEIGHT_CM } from "../characters/Stepan";
 import { View } from "../characters/svg";
-import { FPS, TimedLine } from "./timeline";
+import { TimedLine } from "./timeline";
 
+/** The sets are drawn 1920×1080; the video is a 1080×1920 window into them. */
 export const W = 1920;
 export const H = 1080;
+export const SCREEN_W = 1080;
+export const SCREEN_H = 1920;
+/** Scale at which a set fills the height of the screen. */
+const COVER = SCREEN_H / H;
+/** Where on the screen the camera's focus point sits: above the captions. */
+export const FOCUS_Y = 800;
 
 /** Pre-rendered sets in `public/backgrounds`, made by `pnpm backgrounds`. */
 export type BgName =
@@ -28,10 +35,18 @@ export type BgName =
   | "booth3-open"
   | "teacher-toilet";
 
-export const Bg: React.FC<{ name: BgName }> = ({ name }) => (
+export const Bg: React.FC<{ name: BgName; blur?: number }> = ({
+  name,
+  blur = 0,
+}) => (
   <Img
     src={staticFile(`backgrounds/${name}.jpg`)}
-    style={{ position: "absolute", width: W, height: H }}
+    style={{
+      position: "absolute",
+      width: W,
+      height: H,
+      filter: blur ? `blur(${blur}px)` : undefined,
+    }}
   />
 );
 
@@ -48,6 +63,26 @@ export const tween = (
     extrapolateRight: "clamp",
     easing,
   });
+
+/** 0 → 1 in a few frames: the snap used for punch-ins and whip moves. */
+export const snap = (frame: number, at: number, length = 5) =>
+  tween(frame, at, at + length, 0, 1, Easing.out(Easing.exp));
+
+/** A zoom kick that jumps to `amount` at `at` and settles back. */
+export const punch = (
+  frame: number,
+  at: number,
+  amount = 0.12,
+  settle = 14,
+) => {
+  const t = frame - at;
+  if (t < 0 || t > settle) {
+    return 0;
+  }
+  return t < 2
+    ? (amount * (t + 1)) / 2
+    : amount * (1 - Easing.out(Easing.cubic)((t - 1) / (settle - 1)));
+};
 
 export type Vec = [number, number];
 
@@ -76,60 +111,62 @@ export const endOf = (line: TimedLine) => line.from + line.durationInFrames;
 /** Length of a sequence from `from` to `to`, never shorter than one frame. */
 export const span = (from: number, to: number) => Math.max(1, to - from);
 
+export const normalize = (word: string) =>
+  word.toLowerCase().replace(/[^a-zа-яё0-9]/g, "");
+
 /** Frame within the shot at which a word of the line is spoken. */
 export const cue = (line: TimedLine, word: string, fallback = 0.5) => {
-  const caption = line.voiceover?.captions.find((c) =>
-    c.text
-      .toLowerCase()
-      .replace(/[^a-zа-яё0-9]/g, "")
-      .startsWith(word),
-  );
+  const spoken = line.words.find((w) => normalize(w.text).startsWith(word));
   return (
     line.from +
-    Math.round(
-      caption
-        ? (caption.startMs / 1000) * FPS
-        : line.durationInFrames * fallback,
-    )
+    Math.round(spoken ? spoken.from : line.durationInFrames * fallback)
   );
 };
 
 /**
- * Zooms and pans everything inside it. `fx`, `fy` is the point of the set kept
- * in the middle of the frame; the view never leaves the 1920×1080 set.
+ * The vertical camera. `fx`, `fy` is the point of the set held at the focus
+ * point of the screen; `zoom` 1 fits the set's height. The view never leaves the set.
  */
 export const Camera: React.FC<{
   zoom?: number;
   fx?: number;
   fy?: number;
+  /** Screen y of the focus point. */
+  at?: number;
   shake?: Vec;
-  blur?: number;
+  /** Dutch tilt, in degrees. */
+  tilt?: number;
   children: React.ReactNode;
 }> = ({
   zoom = 1,
   fx = W / 2,
   fy = H / 2,
+  at = FOCUS_Y,
   shake = [0, 0],
-  blur = 0,
+  tilt = 0,
   children,
 }) => {
-  // A little overscan leaves room for shakes without showing the edge of the set.
-  const z = Math.max(zoom, 1.03);
-  const clamp = (v: number, size: number) =>
-    Math.min(-20, Math.max(size * (1 - z) + 20, v));
-  const tx = clamp(W / 2 - fx * z, W) + shake[0];
-  const ty = clamp(H / 2 - fy * z, H) + shake[1];
+  // A little overscan leaves room for shakes and tilts without showing the edge of the set.
+  const s = COVER * Math.max(zoom, 1.04) * (1 + Math.abs(tilt) * 0.032);
+  const clamp = (v: number, screen: number, set: number) =>
+    Math.min(-24, Math.max(screen - set * s + 24, v));
+  const tx = clamp(SCREEN_W / 2 - fx * s, SCREEN_W, W) + shake[0];
+  const ty = clamp(at - fy * s, SCREEN_H, H) + shake[1];
 
   return (
-    <AbsoluteFill
-      style={{
-        transformOrigin: "0 0",
-        translate: `${tx}px ${ty}px`,
-        scale: z,
-        filter: blur ? `blur(${blur}px)` : undefined,
-      }}
-    >
-      {children}
+    <AbsoluteFill style={{ rotate: tilt ? `${tilt}deg` : undefined }}>
+      <div
+        style={{
+          position: "absolute",
+          width: W,
+          height: H,
+          transformOrigin: "0 0",
+          translate: `${tx}px ${ty}px`,
+          scale: s,
+        }}
+      >
+        {children}
+      </div>
     </AbsoluteFill>
   );
 };
@@ -167,14 +204,11 @@ const speaking = (line: TimedLine | null | undefined, frame: number) => {
   if (!line || frame < line.from || frame > endOf(line)) {
     return 0;
   }
-  const captions = line.voiceover?.captions ?? [];
-  if (captions.length === 0) {
+  if (line.words.length === 0) {
     return 1;
   }
-  const ms = ((frame - line.from) / FPS) * 1000;
-  return captions.some((c) => ms >= c.startMs - 40 && ms <= c.endMs + 60)
-    ? 1
-    : 0;
+  const t = frame - line.from;
+  return line.words.some((w) => t >= w.from - 1 && t <= w.to + 2) ? 1 : 0;
 };
 
 /** `floorY` for a close-up that puts the top of a head at `crownY`. */
@@ -182,8 +216,8 @@ export const closeUp = (crownY: number, heightCm: number, pxPerCm: number) =>
   crownY + heightCm * pxPerCm;
 
 /**
- * A character standing with their feet at (`x`, `floorY`). While `talk` is
- * being spoken they bob on every word.
+ * A character standing with their feet at (`x`, `floorY`) of the set. While
+ * `talk` is being spoken they bob on every word.
  */
 export const Actor: React.FC<{
   who: Who;
@@ -218,7 +252,7 @@ export const Actor: React.FC<{
   const k = pxPerCm / 5;
   const bodyHeight = CAST[who].heightCm * 5 + 80;
   const top = floorY - bodyHeight * k;
-  // Only the part inside the frame is drawn; close-ups would otherwise paint a 2000px body.
+  // Only the part inside the set is drawn; close-ups would otherwise paint a 2000px body.
   const visible = Math.max(
     10,
     Math.min(bodyHeight + 10, Math.ceil((H + 60 - top) / k)),

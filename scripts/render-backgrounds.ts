@@ -1,5 +1,6 @@
 // Renders every set to a JPEG in public/backgrounds. The episode uses these
 // images instead of drawing the sets live, which makes it render many times faster.
+// They are rendered at double size (3840×2160) so the vertical episode can zoom in.
 // Run `pnpm backgrounds` after changing anything in src/locations.
 
 import { execSync } from "node:child_process";
@@ -29,7 +30,7 @@ const propsFile = path.join(out, ".props.json");
 for (const [name, still, props] of sets) {
   writeFileSync(propsFile, JSON.stringify(props));
   execSync(
-    `pnpm exec remotion still ${still} "${path.join(out, `${name}.jpg`)}" --props="${propsFile}" --image-format=jpeg --jpeg-quality=92 --log=error`,
+    `pnpm exec remotion still ${still} "${path.join(out, `${name}.jpg`)}" --props="${propsFile}" --image-format=jpeg --jpeg-quality=90 --scale=2 --log=error`,
     { cwd: root, stdio: "inherit" },
   );
   console.log(`✓ ${name}`);

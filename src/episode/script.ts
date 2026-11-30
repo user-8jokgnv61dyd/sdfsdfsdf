@@ -7,7 +7,7 @@
 
 export const MODEL_ID = "eleven_v3";
 
-export type SpeakerId = "narrator" | "egor" | "stepan" | "director" | "teacher";
+export type SpeakerId = "narrator" | "egor" | "stepan" | "director";
 
 export type CastMember = {
   /** Shown on screen. */
@@ -15,18 +15,24 @@ export type CastMember = {
   /** ElevenLabs voice, for reference. */
   voiceName: string;
   voiceId: string;
+  /** Delivery cue put in front of every line of this speaker, e.g. "[tense]". */
+  direction?: string;
+  /** ElevenLabs speaking speed, 0.7–1.2; 1 when left out. */
+  speed?: number;
 };
 
 export const cast: Record<SpeakerId, CastMember> = {
   narrator: {
     name: "Рассказчик",
-    voiceName: "Daniel (steady broadcaster)",
-    voiceId: "onwK4e9ZLuTAKqWW03F9",
+    voiceName: "Liam (energetic creator)",
+    voiceId: "TX3LPaxmHKxFdv7VOQHJ",
+    direction: "[speaking quickly, urgent]",
+    speed: 1.2,
   },
   egor: {
     name: "Егор",
-    voiceName: "Will (young, relaxed)",
-    voiceId: "bIHbv24MWmeRgasZH58o",
+    voiceName: "Brian (deep, resonant)",
+    voiceId: "nPczCjzI2devNBz1zQrb",
   },
   stepan: {
     name: "Степан",
@@ -38,11 +44,6 @@ export const cast: Record<SpeakerId, CastMember> = {
     voiceName: "Adam (dominant, firm)",
     voiceId: "pNInz6obpgDQGcFmaJgB",
   },
-  teacher: {
-    name: "Учительница",
-    voiceName: "Alice (clear educator)",
-    voiceId: "Xb7hH8MSUJpSbSDYk0k2",
-  },
 };
 
 export type EpisodeLine = {
@@ -50,183 +51,267 @@ export type EpisodeLine = {
   id: string;
   speaker: SpeakerId;
   text: string;
+  /** Caption words to colour: each entry is the start of a word, lower case. */
+  hot?: { yellow?: string[]; red?: string[] };
   /** Extra silence after this line, in seconds. */
   pauseAfter?: number;
 };
 
+export type ShotId =
+  | "hook"
+  | "class"
+  | "rule1"
+  | "booths"
+  | "rule3"
+  | "bliss"
+  | "rule4"
+  | "paper"
+  | "final"
+  | "cta";
+
 export type EpisodeShot = {
-  id: string;
+  id: ShotId;
   title: string;
-  /** Big on-screen caption, part of the joke. */
-  onScreen?: string;
-  /** Seconds of picture before the first line; default 0.5. */
+  /** Seconds of picture before the first line; default 0.15. */
   leadIn?: number;
-  /** Seconds of picture after the last line; default 0.8. */
+  /** Seconds of picture after the last line; default 0.3. */
   tail?: number;
   lines: EpisodeLine[];
 };
 
 export const episode: EpisodeShot[] = [
   {
-    id: "s1",
-    leadIn: 1.8,
+    id: "hook",
+    title: "Крючок",
+    lines: [
+      {
+        id: "h-01",
+        speaker: "narrator",
+        text: "Что делать, если тебя прихватило прямо на уроке — а школьный туалет страшнее любого ужастика?",
+        hot: { yellow: ["прихватило"], red: ["страшнее", "ужастика"] },
+      },
+      {
+        id: "h-02",
+        speaker: "narrator",
+        text: "У тебя есть одна минута.",
+        hot: { yellow: ["одна", "минута"] },
+        pauseAfter: 0.4,
+      },
+    ],
+  },
+  {
+    id: "class",
     title: "Урок",
-    onScreen: "УРОВЕНЬ УГРОЗЫ: ПИЗДЕЦ",
     lines: [
       {
-        id: "s1-01",
+        id: "c-01",
         speaker: "narrator",
-        text: "Это Егор. Егор жил спокойно, пока на третьем уроке столовская котлета не решила выйти обратно. Срочно.",
+        text: "Третий урок. Алгебра. Столовская котлета просится обратно.",
+        hot: { yellow: ["котлета"], red: ["обратно"] },
       },
       {
-        id: "s1-02",
-        speaker: "egor",
-        text: "[whispers] Блядь… только не в школе.",
-      },
-    ],
-  },
-  {
-    id: "s2",
-    title: "Степан",
-    onScreen: "СТЕПАН. ПОДСТРЕКАТЕЛЬ. МУДАК",
-    lines: [
-      {
-        id: "s2-01",
+        id: "c-02",
         speaker: "narrator",
-        text: "А это Степан. Степан — причина всех плохих решений Егора.",
+        text: "В животе — звук. Его слышит весь класс.",
+        hot: { yellow: ["звук"], red: ["весь", "класс"] },
       },
       {
-        id: "s2-02",
+        id: "c-03",
+        speaker: "narrator",
+        text: "Степан, твой лучший друг, медленно поворачивается.",
+        hot: { yellow: ["медленно"] },
+      },
+      {
+        id: "c-04",
         speaker: "stepan",
-        text: "Чё ты ёрзаешь, засранец? Иди в школьный толчок. Там нормально, я вчера ходил.",
-      },
-      {
-        id: "s2-03",
-        speaker: "egor",
-        text: "Ты вчера сходил и потом неделю молчал.",
-      },
-      {
-        id: "s2-04",
-        speaker: "stepan",
-        text: "[mocking] Ссыкло. Иди, я прикрою.",
+        text: "[whispers] Иди. Я прикрою.",
       },
     ],
   },
   {
-    id: "s3a",
-    leadIn: 1.7,
-    title: "Кабинка первая",
-    lines: [
-      { id: "s3-01", speaker: "narrator", text: "Кабинка первая." },
-      { id: "s3-02", speaker: "egor", text: "Тут нет двери. Вообще." },
-      { id: "s3-03", speaker: "stepan", text: "Зато не душно." },
-    ],
-  },
-  {
-    id: "s3b",
-    title: "Кабинка вторая",
-    lines: [
-      { id: "s3-04", speaker: "narrator", text: "Кабинка вторая." },
-      {
-        id: "s3-05",
-        speaker: "egor",
-        text: "[shouting] Тут всё в ссанине! Какой криворукий дебил сюда целился?!",
-      },
-      { id: "s3-06", speaker: "stepan", text: "Это я. Я торопился." },
-    ],
-  },
-  {
-    id: "s3c",
-    title: "Кабинка третья",
-    onScreen: "НЕ СМЫТО С 2019 ГОДА",
-    lines: [
-      { id: "s3-07", speaker: "narrator", text: "Кабинка третья." },
-      {
-        id: "s3-08",
-        speaker: "egor",
-        text: "Тут… кто-то уже был. И не смыл. Давно.",
-      },
-    ],
-  },
-  {
-    id: "s4a",
-    title: "Учительский туалет",
+    id: "rule1",
+    title: "Правило 1: не беги",
     lines: [
       {
-        id: "s4-01",
-        speaker: "stepan",
-        text: "Есть вариант для избранных. Учительский. Там бумага, мыло и никто не срёт мимо.",
+        id: "r1-01",
+        speaker: "narrator",
+        text: "Правило первое. Не беги.",
+        hot: { yellow: ["первое"], red: ["не", "беги"] },
       },
-      { id: "s4-02", speaker: "egor", text: "Нас же убьют." },
       {
-        id: "s4-03",
-        speaker: "stepan",
-        text: "Тебя убьют. Я на шухере.",
+        id: "r1-02",
+        speaker: "narrator",
+        text: "Бег привлекает завуча. И ускоряет процесс.",
+        hot: { yellow: ["завуча"], red: ["процесс"] },
+      },
+      {
+        id: "r1-03",
+        speaker: "narrator",
+        text: "Иди как пингвин. Быстро. Мелко. Сжато.",
+        hot: { yellow: ["пингвин"], red: ["сжато"] },
+      },
+      {
+        id: "r1-04",
+        speaker: "narrator",
+        text: "До туалета — сорок метров.",
+        hot: { yellow: ["сорок", "метров"] },
       },
     ],
   },
   {
-    id: "s4b",
+    id: "booths",
+    title: "Три кабинки",
+    lines: [
+      {
+        id: "b-01",
+        speaker: "narrator",
+        text: "Первая кабинка. Двери нет.",
+        hot: { red: ["нет"] },
+      },
+      {
+        id: "b-02",
+        speaker: "narrator",
+        text: "Правило второе. Нет двери — не садись. Через минуту ты мем на всю школу.",
+        hot: { yellow: ["второе", "мем"], red: ["садись"] },
+      },
+      {
+        id: "b-03",
+        speaker: "narrator",
+        text: "Вторая кабинка. Пол подозрительно мокрый.",
+        hot: { yellow: ["мокрый"] },
+      },
+      {
+        id: "b-04",
+        speaker: "stepan",
+        text: "Это я. Торопился.",
+      },
+      {
+        id: "b-05",
+        speaker: "narrator",
+        text: "Третья. Кто-то не смыл. Судя по запаху — ещё в прошлой четверти.",
+        hot: { red: ["смыл"], yellow: ["прошлой", "четверти"] },
+      },
+    ],
+  },
+  {
+    id: "rule3",
+    title: "Правило 3: думай как учитель",
+    lines: [
+      {
+        id: "r3-01",
+        speaker: "narrator",
+        text: "Правило третье. Думай как учитель.",
+        hot: { yellow: ["третье", "учитель"] },
+      },
+      {
+        id: "r3-02",
+        speaker: "narrator",
+        text: "На втором этаже есть дверь. Учительский туалет.",
+        hot: { yellow: ["учительский", "туалет"] },
+      },
+      {
+        id: "r3-03",
+        speaker: "narrator",
+        text: "Бумага. Мыло. Замок. Пахнет ромашкой.",
+        hot: { yellow: ["ромашкой"] },
+      },
+    ],
+  },
+  {
+    id: "bliss",
     title: "Четыре секунды счастья",
-    onScreen: "ДИРЕКТОР. ТОЖЕ ЕЛ КОТЛЕТУ",
     lines: [
       {
-        id: "s4-04",
+        id: "t-01",
         speaker: "narrator",
-        pauseAfter: 0.6,
-        text: "Егор сел. И впервые за день почувствовал счастье. Ровно четыре секунды.",
+        text: "Ты садишься. Четыре секунды счастья.",
+        hot: { yellow: ["счастья"] },
+        pauseAfter: 0.5,
       },
       {
-        id: "s4-05",
+        id: "t-02",
+        speaker: "narrator",
+        text: "А потом — шаги. Ручка двери дёргается.",
+        hot: { red: ["шаги", "дёргается"] },
+      },
+      {
+        id: "t-03",
         speaker: "director",
-        pauseAfter: 0.8,
         text: "[shouting] Занято?!",
       },
-      { id: "s4-06", speaker: "egor", text: "[deep voice] Занято!" },
     ],
   },
   {
-    id: "s5",
-    tail: 2,
+    id: "rule4",
+    title: "Правило 4: отвечай басом",
+    lines: [
+      {
+        id: "r4-01",
+        speaker: "narrator",
+        text: "Правило четвёртое. Не молчи. Тишина тебя выдаст. Отвечай басом.",
+        hot: { yellow: ["четвёртое", "басом"], red: ["молчи"] },
+      },
+      {
+        id: "r4-02",
+        speaker: "egor",
+        text: "[deep voice] Занято.",
+        pauseAfter: 0.3,
+      },
+      {
+        id: "r4-03",
+        speaker: "narrator",
+        text: "Шаги уходят. Ты выдыхаешь.",
+        hot: { yellow: ["выдыхаешь"] },
+      },
+    ],
+  },
+  {
+    id: "paper",
     title: "Бумаги нет",
     lines: [
       {
-        id: "s5-01",
-        speaker: "egor",
-        text: "[whispers] Степан, сука, тут нет бумаги!",
-      },
-      { id: "s5-02", speaker: "stepan", text: "Держи." },
-      {
-        id: "s5-03",
-        speaker: "egor",
-        text: "Это классный журнал, придурок!",
-      },
-      {
-        id: "s5-04",
-        speaker: "stepan",
-        text: "Там всё равно одни твои двойки.",
-      },
-      {
-        id: "s5-05",
+        id: "p-01",
         speaker: "narrator",
-        text: "Егор принял взвешенное решение.",
+        text: "А потом смотришь направо. Бумаги нет.",
+        hot: { red: ["бумаги", "нет"] },
+        pauseAfter: 0.3,
+      },
+      {
+        id: "p-02",
+        speaker: "narrator",
+        text: "Под дверь медленно вползает классный журнал.",
+        hot: { yellow: ["классный", "журнал"] },
+      },
+      {
+        id: "p-03",
+        speaker: "stepan",
+        text: "Бери. Там всё равно одни твои двойки.",
       },
     ],
   },
   {
-    id: "s6",
-    tail: 3.2,
-    title: "Класс",
+    id: "final",
+    title: "Четвёртый урок",
+    tail: 0.8,
     lines: [
       {
-        id: "s6-01",
-        speaker: "teacher",
-        text: "Кто видел классный журнал?",
-      },
-      {
-        id: "s6-02",
+        id: "f-01",
         speaker: "narrator",
-        text: "С тех пор у всего класса нет ни одной двойки. «Егор делает». Подписывайся, засранец.",
+        text: "Четвёртый урок. Учительница ищет журнал. И смотрит прямо на тебя.",
+        hot: { yellow: ["журнал"], red: ["прямо", "на", "тебя"] },
+      },
+    ],
+  },
+  {
+    id: "cta",
+    title: "Вопрос зрителю",
+    tail: 2.6,
+    lines: [
+      {
+        id: "e-01",
+        speaker: "narrator",
+        text: "А ты бы признался? Пиши в комментариях.",
+        hot: { yellow: ["признался"] },
       },
     ],
   },
@@ -238,5 +323,7 @@ export const allLines = () =>
     shot.lines.map((line) => ({
       ...line,
       voiceId: cast[line.speaker].voiceId,
+      direction: cast[line.speaker].direction ?? "",
+      speed: cast[line.speaker].speed ?? 1,
     })),
   );
