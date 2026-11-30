@@ -179,7 +179,7 @@ const hookSound: ShotDef["sound"] = (shot) => {
   return {
     loops: [
       { name: "heartbeat", from: 0, to: scary, volume: 0.75 },
-      { name: "flies", from: scary, to: timer, volume: 0.4 },
+      { name: "flies", from: scary, to: timer, volume: 0.2 },
     ],
     cues: [
       { name: "hit", at: grab, volume: 0.7 },
@@ -358,7 +358,7 @@ const ClassShot: ShotDef["Direct"] = ({ shot }) => {
         from={p.stepan + 6}
         durationInFrames={span(p.stepan + 6, p.c4.from - 2)}
       >
-        <UI.NameTag text="СТЕПАН" note="лучший друг" x={540} y={430} />
+        <UI.NameTag text="СТЕПАН" note="подстрекатель, мудак" x={540} y={430} />
       </Sequence>
     </AbsoluteFill>
   );
@@ -367,14 +367,7 @@ const ClassShot: ShotDef["Direct"] = ({ shot }) => {
 const classSound: ShotDef["sound"] = (shot) => {
   const p = classPlan(shot);
   return {
-    loops: [
-      {
-        name: "amb-classroom",
-        from: 0,
-        to: shot.durationInFrames,
-        volume: 0.7,
-      },
-    ],
+    loops: [],
     cues: [
       { name: "whoosh-long", at: 0, volume: 0.5 },
       { name: "whip", at: p.algebra, volume: 0.6 },
@@ -546,7 +539,6 @@ const rule1Sound: ShotDef["sound"] = (shot) => {
   const p = rule1Plan(shot);
   return {
     loops: [
-      { name: "amb-corridor", from: 0, to: shot.durationInFrames, volume: 0.7 },
       { name: "steps-penguin", from: p.penguin, to: p.route, volume: 0.55 },
     ],
     cues: [
@@ -777,14 +769,13 @@ const boothsSound: ShotDef["sound"] = (shot) => {
   const p = boothsPlan(shot);
   return {
     loops: [
-      { name: "amb-restroom", from: 0, to: shot.durationInFrames, volume: 0.7 },
       {
         name: "heartbeat",
         from: p.rule,
         to: shot.durationInFrames,
         volume: 0.45,
       },
-      { name: "flies", from: p.open, to: shot.durationInFrames, volume: 0.45 },
+      { name: "flies", from: p.open, to: shot.durationInFrames, volume: 0.2 },
     ],
     cues: [
       { name: "whoosh-long", at: 0, volume: 0.6 },
@@ -832,7 +823,12 @@ const rule3Plan = (shot: TimedShot) => {
     door: cue(b, "дверь", 0.5),
     named: cue(b, "учительский", 0.65),
     inside: c.from - 2,
-    perks: [cue(c, "бумага", 0.05), cue(c, "мыло", 0.3), cue(c, "замок", 0.55)],
+    perks: [
+      cue(c, "бумага", 0.05),
+      cue(c, "мыло", 0.2),
+      cue(c, "замок", 0.35),
+      cue(c, "никто", 0.5),
+    ],
     flower: cue(c, "ромашкой", 0.85),
   };
 };
@@ -930,10 +926,12 @@ const Rule3: ShotDef["Direct"] = ({ shot }) => {
       <Sequence from={p.inside} durationInFrames={span(p.inside, p.flower - 2)}>
         <UI.Checklist
           y={330}
-          items={["БУМАГА", "МЫЛО", "ЗАМОК"].map((text, i) => ({
-            text,
-            at: p.perks[i] - p.inside,
-          }))}
+          items={["БУМАГА", "МЫЛО", "ЗАМОК", "НИКТО НЕ СРЁТ МИМО"].map(
+            (text, i) => ({
+              text,
+              at: p.perks[i] - p.inside,
+            }),
+          )}
         />
       </Sequence>
     </AbsoluteFill>
@@ -943,15 +941,7 @@ const Rule3: ShotDef["Direct"] = ({ shot }) => {
 const rule3Sound: ShotDef["sound"] = (shot) => {
   const p = rule3Plan(shot);
   return {
-    loops: [
-      { name: "amb-corridor", from: 0, to: p.inside, volume: 0.6 },
-      {
-        name: "amb-restroom",
-        from: p.inside,
-        to: shot.durationInFrames,
-        volume: 0.35,
-      },
-    ],
+    loops: [],
     cues: [
       { name: "whoosh-long", at: 0, volume: 0.6 },
       { name: "stamp", at: p.a.from + 3, volume: 0.9 },
@@ -1126,7 +1116,7 @@ const Bliss: ShotDef["Direct"] = ({ shot }) => {
 const blissSound: ShotDef["sound"] = (shot) => {
   const p = blissPlan(shot);
   return {
-    loops: [{ name: "amb-restroom", from: 0, to: p.steps, volume: 0.4 }],
+    loops: [],
     cues: [
       { name: "whoosh-long", at: 0, volume: 0.5 },
       { name: "hit", at: p.sit, volume: 0.6 },
@@ -1267,15 +1257,7 @@ const Rule4: ShotDef["Direct"] = ({ shot }) => {
 const rule4Sound: ShotDef["sound"] = (shot) => {
   const p = rule4Plan(shot);
   return {
-    loops: [
-      {
-        name: "amb-restroom",
-        from: 0,
-        to: shot.durationInFrames,
-        volume: 0.35,
-      },
-      { name: "heartbeat", from: 0, to: p.answer, volume: 0.8 },
-    ],
+    loops: [{ name: "heartbeat", from: 0, to: p.answer, volume: 0.8 }],
     cues: [
       { name: "whip", at: 0, volume: 0.6 },
       { name: "stamp", at: p.a.from + 3, volume: 0.9 },
@@ -1395,14 +1377,7 @@ const Paper: ShotDef["Direct"] = ({ shot }) => {
 const paperSound: ShotDef["sound"] = (shot) => {
   const p = paperPlan(shot);
   return {
-    loops: [
-      {
-        name: "amb-restroom",
-        from: 0,
-        to: shot.durationInFrames,
-        volume: 0.45,
-      },
-    ],
+    loops: [],
     cues: [
       { name: "riser", at: p.none - 60, volume: 0.5 },
       { name: "record-scratch", at: p.none, volume: 0.75 },
@@ -1499,12 +1474,6 @@ const finalSound: ShotDef["sound"] = (shot) => {
   const p = finalPlan(shot);
   return {
     loops: [
-      {
-        name: "amb-classroom",
-        from: 0,
-        to: shot.durationInFrames,
-        volume: 0.6,
-      },
       {
         name: "heartbeat",
         from: p.look,
