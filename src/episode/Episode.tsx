@@ -43,7 +43,6 @@ const Shot: React.FC<{ shot: TimedShot; first: boolean }> = ({
               <Audio
                 src={staticFile(line.voiceover?.file ?? "")}
                 trimBefore={segment.trimBefore}
-                toneFrequency={line.speaker === "egor" ? 0.86 : 1}
               />
             </Sequence>
           ))}
@@ -66,7 +65,7 @@ const mix = (shots: TimedShot[], countdown: [number, number]): ShotSound => {
   const sound: ShotSound = {
     cues: [],
     loops: [
-      { name: "pulse", from: countdown[0], to: total, volume: 0.5 },
+      { name: "pulse", from: countdown[0], to: total, volume: 0.22 },
       { name: "ticking", from: countdown[0], to: countdown[1], volume: 0.3 },
     ],
   };
