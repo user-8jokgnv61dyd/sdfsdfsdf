@@ -826,7 +826,7 @@ const rule3Plan = (shot: TimedShot) => {
     perks: [
       cue(c, "бумага", 0.05),
       cue(c, "мыло", 0.2),
-      cue(c, "замок", 0.35),
+      cue(c, "щеколда", 0.35),
       cue(c, "никто", 0.5),
     ],
     flower: cue(c, "ромашкой", 0.85),
@@ -926,7 +926,7 @@ const Rule3: ShotDef["Direct"] = ({ shot }) => {
       <Sequence from={p.inside} durationInFrames={span(p.inside, p.flower - 2)}>
         <UI.Checklist
           y={330}
-          items={["БУМАГА", "МЫЛО", "ЗАМОК", "НИКТО НЕ СРЁТ МИМО"].map(
+          items={["БУМАГА", "МЫЛО", "ЩЕКОЛДА", "НИКТО НЕ СРЁТ МИМО"].map(
             (text, i) => ({
               text,
               at: p.perks[i] - p.inside,
