@@ -1519,7 +1519,7 @@ export const EndCard: React.FC<{
             opacity: interpolate(frame, [16, 22], [0, 1], CLAMP),
           }}
         >
-          пиши в комментариях
+          пиши в комментариях, засранец
           <span
             style={{
               display: "inline-block",

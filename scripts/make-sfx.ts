@@ -892,96 +892,6 @@ const drip = (): Buf =>
 
 // ----------------------------------------------------------------- loops
 
-const ambClassroom = (): Buf => {
-  const secs = 10;
-  const n = len(secs);
-  const rng = makeRng(201);
-  const room = loopNoise(
-    secs,
-    2011,
-    (x) => svf(svf(x, "lp", 1200, 0.7), "hp", 60, 0.7),
-    pink,
-  );
-  const hiss = loopNoise(secs, 2012, (x) => svf(x, "hp", 3500, 0.7));
-  const hum = gen(secs, (t) => {
-    const amps = [1, 0.25, 0.12, 0.08, 0.04];
-    let s = 0;
-    amps.forEach(
-      (a, k) => (s += a * Math.sin(TAU * 100 * (k + 1) * t + k * 0.7)),
-    );
-    return s * (1 + 0.05 * Math.sin(TAU * 0.1 * t));
-  });
-  const rustle = new Float64Array(n);
-  for (let j = 0; j < 28; j++) {
-    const m = len(rng.range(0.04, 0.12));
-    const tau = rng.range(0.02, 0.05);
-    const noise = unit(svf(white(m, rng), "bp", rng.range(3000, 6000), 1.5));
-    const piece = gen(
-      m / SR,
-      (t, i) => noise[i] * Math.exp(-t / tau) * (1 - Math.exp(-t / 0.005)),
-    );
-    addAt(rustle, piece, rng.range(0, secs), rng.range(0.4, 1), true);
-  }
-  const out = new Float64Array(n);
-  for (let i = 0; i < n; i++)
-    out[i] = room[i] + 0.45 * hum[i] + 0.06 * hiss[i] + 0.35 * rustle[i];
-  return loop(out);
-};
-
-const ambCorridor = (): Buf => {
-  const secs = 10;
-  const air = loopNoise(
-    secs,
-    2021,
-    (x) => svf(svf(x, "lp", 350, 0.7), "lp", 500, 0.7),
-    brown,
-  );
-  const dark = loopNoise(secs, 2022, (x) => svf(x, "lp", 2000, 0.7), pink);
-  const breath = loopNoise(secs, 2023, (x) => svf(x, "bp", 250, 0.8));
-  const out = gen(secs, (t, i) => {
-    const rumble =
-      Math.sin(TAU * 48 * t) * (1 + 0.4 * Math.sin(TAU * 0.3 * t)) +
-      0.15 * Math.sin(TAU * 96 * t + 1);
-    return (
-      air[i] +
-      0.45 * rumble +
-      0.12 * dark[i] +
-      0.4 * breath[i] * (0.6 + 0.4 * Math.sin(TAU * 0.1 * t))
-    );
-  });
-  return loop(out);
-};
-
-const ambRestroom = (): Buf => {
-  const secs = 10;
-  const n = len(secs);
-  const vent = loopNoise(secs, 2031, (x) => svf(x, "bp", 500, 0.7));
-  const ventHiss = loopNoise(secs, 2032, (x) => svf(x, "bp", 2500, 0.9));
-  const out = gen(secs, (t, i) => {
-    let buzz = 0;
-    for (let k = 1; k <= 16; k++)
-      buzz += Math.sin(TAU * 100 * k * t + k * 0.5) / Math.pow(k, 0.8);
-    buzz += 0.25 * Math.sin(TAU * 50 * t);
-    const fan = 1 + 0.1 * Math.sin(TAU * 14 * t);
-    return 0.16 * buzz + vent[i] * fan + 0.15 * ventHiss[i];
-  });
-  const bedRms = rms(out);
-  const drips = new Float64Array(n);
-  [1.0, 1.0 + secs / 3, 1.0 + (2 * secs) / 3].forEach((t, k) => {
-    const d = reverb(
-      padded(dripDry(1100 + 250 * k, 2040 + k), 0.7),
-      0.7,
-      0.5,
-      0.4,
-      0.7,
-    );
-    addAt(drips, d, t, 0.8 + 0.1 * k, true);
-  });
-  const dripPeak = peakOf(drips);
-  for (let i = 0; i < n; i++) out[i] += (drips[i] / dripPeak) * bedRms * 1.2;
-  return loop(out);
-};
-
 const ticking = (): Buf => {
   const out = zeros(4);
   for (let k = 0; k < 8; k++)
@@ -1191,9 +1101,6 @@ const REGISTRY: Record<string, Entry> = {
   bell: synth(bell),
   exhale: synth(exhale),
   drip: synth(drip),
-  "amb-classroom": synth(ambClassroom, true),
-  "amb-corridor": synth(ambCorridor, true),
-  "amb-restroom": synth(ambRestroom, true),
   ticking: synth(ticking, true),
   heartbeat: synth(heartbeat, true),
   flies: synth(flies, true),
