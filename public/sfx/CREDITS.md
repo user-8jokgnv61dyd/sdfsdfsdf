@@ -28,9 +28,6 @@
 - bell.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
 - exhale.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
 - drip.wav: synthesized by scripts/make-sfx.ts
-- amb-classroom.wav: synthesized by scripts/make-sfx.ts
-- amb-corridor.wav: synthesized by scripts/make-sfx.ts
-- amb-restroom.wav: synthesized by scripts/make-sfx.ts
 - ticking.wav: synthesized by scripts/make-sfx.ts
 - heartbeat.wav: synthesized by scripts/make-sfx.ts
 - flies.wav: generated with ElevenLabs Sound Effects; converted to 44.1 kHz 16-bit mono and peak-normalized
