@@ -8,7 +8,11 @@ import {
   useVideoConfig,
 } from "remotion";
 import { EGOR_HEIGHT_CM } from "../characters/Egor";
+import { View } from "../characters/svg";
+import { YELLOW } from "./Captions";
 import * as FX from "./fx";
+import { ShotId } from "./script";
+import { ShotSound } from "./sound";
 import {
   Actor,
   addShake,
@@ -17,18 +21,23 @@ import {
   closeUp,
   cue,
   endOf,
+  punch,
   shakeAt,
+  snap,
   span,
   tween,
-  Vec,
 } from "./stage";
 import { TimedLine, TimedShot } from "./timeline";
+import * as UI from "./ui";
 
-// One component per shot: where the camera is, who stands where, and which gag
-// fires on which word. Timings follow the voiceover, so re-recording a line
-// moves its gags with it.
+// One director per shot: where the camera is, who stands where, and which gag
+// and sound fires on which word. Timings follow the voiceover, so re-recording
+// a line moves its gags with it.
 
-export type Director = React.FC<{ shot: TimedShot }>;
+export type ShotDef = {
+  Direct: React.FC<{ shot: TimedShot }>;
+  sound: (shot: TimedShot) => ShotSound;
+};
 
 const NO_LINE: TimedLine = {
   id: "",
@@ -37,755 +46,1464 @@ const NO_LINE: TimedLine = {
   voiceover: null,
   from: 0,
   durationInFrames: 30,
+  words: [],
+  segments: [],
 };
 
-const linesOf = (shot: TimedShot) => (id: string) =>
+const lineOf = (shot: TimedShot, id: string) =>
   shot.lines.find((line) => line.id === id) ?? NO_LINE;
 
-// Close-ups: 11 px per cm makes a head about 300 px tall. Both boys share one
-// floor, so Stepan stays 15 cm shorter than Egor.
-const CLOSE = 11;
-const closeFloor = (crownY: number, pxPerCm = CLOSE) =>
-  closeUp(crownY, EGOR_HEIGHT_CM, pxPerCm);
+// Close-ups: 7 px per cm makes a head a third of the screen wide. Both boys
+// share one floor, so Stepan stays 15 cm shorter than Egor.
+const BUST = 7;
+const BUST_FLOOR = closeUp(250, EGOR_HEIGHT_CM, BUST);
+const EGOR_FACE_Y = 345;
+const STEPAN_FACE_Y = 450;
 
-const S1: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const line = linesOf(shot);
-  const nar = line("s1-01");
-  const egor = line("s1-02");
-  const cutlet = cue(nar, "котлет", 0.6);
-  const urgent = cue(nar, "срочно", 0.9);
-  const intro = frame < nar.from;
-  const quake = addShake(
-    shakeAt(frame, urgent, 34, 16),
-    shakeAt(frame, egor.from, 14, 8),
-  );
-  const tremble = frame > urgent ? Math.sin(frame * 2.1) * 3 : 0;
-  const [label = "", value = ""] = (shot.onScreen ?? "")
-    .split(":")
-    .map((part) => part.trim());
+// Where things are in the sets.
+const DESK_EGOR_X = 760;
+const DESK_STEPAN_X = 1240;
+const TOILET_X = 1047;
+const HOLDER: [number, number] = [1155, 645];
+const DOOR_HANDLE: [number, number] = [1300, 650];
 
-  return (
-    <AbsoluteFill>
-      <Camera
-        zoom={
-          intro
-            ? tween(frame, 0, nar.from, 1.03, 1.12)
-            : tween(frame, nar.from, endOf(egor), 1.5, 1.66)
-        }
-        fx={intro ? 960 : 900}
-        fy={intro ? 560 : 470}
-        blur={intro ? 0 : 5}
-        shake={quake}
-      >
-        <Bg name="classroom" />
-      </Camera>
-      {intro ? (
-        <FX.TitleSting
-          title="ЕГОР ДЕЛАЕТ"
-          subtitle="серия 1 · школьный туалет"
-        />
-      ) : (
-        <>
-          <Actor
-            who="egor"
-            x={700}
-            floorY={closeFloor(240)}
-            pxPerCm={CLOSE}
-            talk={egor}
-            dx={quake[0] * 1.4 + tremble}
-            dy={quake[1]}
-            scale={tween(frame, egor.from - 8, egor.from + 8, 1, 1.14)}
-          />
-          <FX.Desk />
-        </>
-      )}
-      <Sequence from={nar.from + 4} durationInFrames={62}>
-        <FX.NameTag text="ЕГОР" note="главный герой" x={1240} y={330} />
-      </Sequence>
-      <Sequence from={cutlet} durationInFrames={span(cutlet, urgent + 4)}>
-        <FX.CutletInset x={1420} y={380} />
-      </Sequence>
-      <Sequence from={urgent}>
-        <FX.ThreatMeter
-          x={1440}
-          y={330}
-          label={`${label}:`}
-          value={value}
-          valueAt={Math.max(12, egor.from - urgent + 14)}
-        />
-        <FX.Sweat x={700} y={330} />
-      </Sequence>
-      <FX.Tint
-        color="#d11f1f"
-        opacity={
-          frame >= urgent ? 0.28 * Math.max(0, 1 - (frame - urgent) / 22) : 0
-        }
-      />
-    </AbsoluteFill>
-  );
+/** The headmaster seen from behind, standing at the teachers' door. */
+const AtTheDoor: React.FC<{ dx: number; knock: number; dy?: number }> = ({
+  dx,
+  knock,
+  dy = 0,
+}) => (
+  <div
+    style={{
+      position: "absolute",
+      width: 1920,
+      height: 1080,
+      transformOrigin: "960px 1080px",
+      scale: 0.56,
+      translate: `${dx}px ${dy}px`,
+    }}
+  >
+    <FX.Headmaster x={900} knock={knock} />
+  </div>
+);
+
+// ───────────────────────────── hook ─────────────────────────────
+
+const hookPlan = (shot: TimedShot) => {
+  const h1 = lineOf(shot, "h-01");
+  const h2 = lineOf(shot, "h-02");
+  return {
+    grab: cue(h1, "прихватило", 0.3),
+    scary: cue(h1, "школьный", 0.6),
+    worse: cue(h1, "страшнее", 0.75),
+    timer: h2.from - 2,
+  };
 };
 
-const S2: Director = ({ shot }) => {
+const Hook: ShotDef["Direct"] = ({ shot }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const line = linesOf(shot);
-  const nar = line("s2-01");
-  const offer = line("s2-02");
-  const egor = line("s2-03");
-  const taunt = line("s2-04");
-  const enter = cue(nar, "степан", 0.2);
-  const slide = spring({
-    frame: frame - enter,
-    fps,
-    config: { damping: 13, stiffness: 120 },
-  });
-  const insult = cue(taunt, "ссыкло", 0);
-  const jab = shakeAt(frame, insult, 16, 10);
-  const lean =
-    tween(frame, insult, insult + 6, 0, 1) -
-    tween(frame, insult + 18, insult + 28, 0, 1);
-  const leave = tween(
-    frame,
-    endOf(taunt) + 2,
-    endOf(taunt) + 16,
-    0,
-    1,
-    Easing.in(Easing.cubic),
-  );
-  const freeze = frame >= enter + 12 && frame < offer.from - 4;
-  const pan =
-    tween(frame, offer.from - 6, offer.from + 6, 0, 1) -
-    tween(frame, egor.from - 6, egor.from + 6, 0, 2) +
-    tween(frame, taunt.from - 6, taunt.from + 6, 0, 2);
+  const { grab, scary, worse, timer } = hookPlan(shot);
 
-  return (
-    <AbsoluteFill>
-      <AbsoluteFill
-        style={{
-          filter: freeze ? "grayscale(0.85) contrast(1.15)" : undefined,
-        }}
-      >
-        <Camera zoom={1.55} fx={900 + pan * 60} fy={470} blur={5} shake={jab}>
-          <Bg name="classroom" />
-        </Camera>
-        <Actor
-          who="egor"
-          view="threeQuarter"
-          x={590}
-          floorY={closeFloor(230)}
-          pxPerCm={CLOSE}
-          talk={egor}
-          dx={-lean * 40 - leave * 1300 + jab[0]}
-          rotate={-lean * 3}
-        />
-        <Actor
-          who="stepan"
-          view="threeQuarter"
-          flip
-          x={1340}
-          floorY={closeFloor(230)}
-          pxPerCm={CLOSE}
-          talk={frame < egor.from ? offer : taunt}
-          dx={(1 - slide) * 1000 - lean * 90}
-          rotate={-lean * 5}
-        />
-        <FX.Desk />
-      </AbsoluteFill>
-      <Sequence
-        from={enter + 12}
-        durationInFrames={span(enter + 12, offer.from - 4)}
-      >
-        <FX.IntroCard text={shot.onScreen ?? ""} x={960} y={250} />
+  if (frame >= timer) {
+    return (
+      <Sequence from={timer}>
+        <UI.TimerCard />
       </Sequence>
-      <Sequence from={insult} durationInFrames={30}>
-        <FX.Impact text="ССЫКЛО!" x={960} y={230} size={180} />
-      </Sequence>
-    </AbsoluteFill>
-  );
-};
+    );
+  }
 
-const S3a: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const line = linesOf(shot);
-  const nar = line("s3-01");
-  const egor = line("s3-02");
-  const stepan = line("s3-03");
-
-  if (frame < nar.from) {
-    const walk = tween(frame, 0, nar.from, 0, 1, Easing.out(Easing.quad));
+  if (frame >= scary) {
     return (
       <AbsoluteFill>
-        <Camera zoom={tween(frame, 0, nar.from, 1.03, 1.12)} fx={1100} fy={620}>
-          <Bg name="restroom" />
-          <Actor
-            who="egor"
-            view="side"
-            flip
-            x={2200 - walk * 1000}
-            floorY={968}
-            pxPerCm={3}
-            dy={-Math.abs(Math.sin(frame * 0.5)) * 10}
-          />
-          <Actor
-            who="stepan"
-            view="side"
-            flip
-            x={2460 - walk * 960}
-            floorY={980}
-            pxPerCm={3}
-            dy={-Math.abs(Math.sin(frame * 0.5 + 1.3)) * 10}
-          />
+        <Camera
+          zoom={
+            1.05 +
+            snap(frame, scary, 12) * 0.4 +
+            tween(frame, scary, timer, 0, 0.3) +
+            punch(frame, worse, 0.2)
+          }
+          fx={962}
+          fy={600}
+          tilt={-4}
+          shake={addShake(
+            shakeAt(frame, scary, 14, 18),
+            shakeAt(frame, worse, 12, 14),
+          )}
+        >
+          <Bg name="booth3-open" />
+          <Sequence from={scary}>
+            <FX.Stink x={962} y={880} />
+            <FX.Flies x={962} y={430} />
+          </Sequence>
         </Camera>
-        <FX.LocationCard
-          title="ШКОЛЬНЫЙ ТУАЛЕТ"
-          note="уровень сложности: кошмар"
-        />
+        <UI.Tint color="#3c7a12" opacity={0.22} />
+        <UI.Vignette strength={0.8} />
+        <Sequence from={scary} durationInFrames={8}>
+          <UI.Flash color="#b6ff5c" peak={0.55} />
+        </Sequence>
       </AbsoluteFill>
     );
   }
 
-  const egorIn = spring({
-    frame: frame - (egor.from - 8),
-    fps,
-    config: { damping: 14 },
-  });
-  const stepanIn = spring({
-    frame: frame - (stepan.from - 6),
-    fps,
-    config: { damping: 12 },
-  });
+  const pulse = 0.5 + 0.5 * Math.sin((frame / 30) * Math.PI * 2 * 1.67);
   return (
     <AbsoluteFill>
       <Camera
-        zoom={tween(frame, nar.from, endOf(stepan), 1.03, 1.16)}
-        fx={960}
-        fy={560}
-      >
-        <Bg name="booth1" />
-        <Sequence from={egor.from + 8}>
-          <FX.MissingDoor
-            x={690}
-            y={70}
-            width={540}
-            height={880}
-            label="ДВЕРЬ: 0 ШТ."
-          />
-        </Sequence>
-      </Camera>
-      <Sequence
-        from={nar.from}
-        durationInFrames={span(nar.from, egor.from + 6)}
-      >
-        <FX.BoothTitle n={1} />
-      </Sequence>
-      <Actor
-        who="egor"
-        x={320}
-        floorY={closeFloor(250, 10)}
-        pxPerCm={10}
-        talk={egor}
-        dx={(egorIn - 1) * 800}
-      />
-      <Actor
-        who="stepan"
-        view="threeQuarter"
-        flip
-        x={1620}
-        floorY={closeFloor(250, 10)}
-        pxPerCm={10}
-        talk={stepan}
-        dx={(1 - stepanIn) * 800}
-      />
-    </AbsoluteFill>
-  );
-};
-
-const S3b: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const line = linesOf(shot);
-  const nar = line("s3-04");
-  const egor = line("s3-05");
-  const stepan = line("s3-06");
-  const yelling = frame >= egor.from && frame < endOf(egor);
-  const yell = shakeAt(frame, egor.from + 3, egor.durationInFrames, 10);
-  const stepanIn = spring({
-    frame: frame - (stepan.from - 6),
-    fps,
-    config: { damping: 12 },
-  });
-
-  return (
-    <AbsoluteFill>
-      <Camera
-        zoom={tween(frame, nar.from, egor.from + 10, 1.03, 1.2)}
-        fx={960}
-        fy={760}
-        shake={yell}
-      >
-        <Bg name="booth2" />
-        <Sequence from={egor.from + 14}>
-          <FX.WetSign x={1150} y={930} />
-        </Sequence>
-      </Camera>
-      <Sequence
-        from={nar.from}
-        durationInFrames={span(nar.from, egor.from + 6)}
-      >
-        <FX.BoothTitle n={2} />
-      </Sequence>
-      <Sequence from={egor.from + 2} durationInFrames={egor.durationInFrames}>
-        <FX.SpeedLines />
-      </Sequence>
-      <Actor
-        who="egor"
-        x={320}
-        floorY={closeFloor(250, 10)}
-        pxPerCm={10}
-        talk={egor}
-        dx={yell[0] * 2}
-        dy={yell[1]}
-        rotate={yelling ? Math.sin(frame * 1.3) * 1.2 : 0}
-        scale={1 + 0.06 * tween(frame, egor.from, egor.from + 6, 0, 1)}
-      />
-      <Actor
-        who="stepan"
-        view="threeQuarter"
-        flip
-        x={1620}
-        floorY={closeFloor(250, 10)}
-        pxPerCm={10}
-        talk={stepan}
-        dx={(1 - stepanIn) * 800}
-      />
-      <Sequence
-        from={stepan.from + 4}
-        durationInFrames={stepan.durationInFrames + 12}
-      >
-        <FX.NameTag text="ВИНОВНИК" x={1500} y={250} />
-      </Sequence>
-    </AbsoluteFill>
-  );
-};
-
-const S3c: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const line = linesOf(shot);
-  const nar = line("s3-07");
-  const egor = line("s3-08");
-  const open = cue(egor, "кто", 0.3);
-  const stampAt = cue(egor, "давно", 0.85);
-  const close = endOf(egor) + 10;
-  const isOpen = frame >= open && frame < close;
-  const sick = tween(frame, open + 6, open + 40, 0, 1);
-  const recoil = spring({
-    frame: frame - open,
-    fps,
-    config: { damping: 9, stiffness: 150 },
-  });
-  const jolt = addShake(
-    shakeAt(frame, open, 14, 14),
-    shakeAt(frame, close, 12, 16),
-  );
-
-  return (
-    <AbsoluteFill>
-      <Camera
-        zoom={frame < open ? tween(frame, nar.from, open, 1.03, 1.35) : 1.08}
-        fx={960}
-        fy={frame < open ? 300 : 560}
-        shake={jolt}
-      >
-        <Bg name="booth3" />
-        {isOpen ? (
-          <AbsoluteFill style={{ opacity: tween(frame, open, open + 4, 0, 1) }}>
-            <Bg name="booth3-open" />
-          </AbsoluteFill>
-        ) : null}
-        <Sequence from={open} durationInFrames={span(open, close)}>
-          <FX.Stink x={960} y={880} />
-          <FX.Flies x={960} y={430} />
-        </Sequence>
-      </Camera>
-      <Sequence
-        from={nar.from}
-        durationInFrames={span(nar.from, egor.from + 6)}
-      >
-        <FX.BoothTitle n={3} />
-      </Sequence>
-      <Actor
-        who="egor"
-        x={320}
-        floorY={closeFloor(250, 10)}
-        pxPerCm={10}
-        talk={egor}
-        dx={-recoil * 70 + jolt[0]}
-        rotate={-recoil * 6}
-        filter={
-          sick > 0
-            ? `sepia(${sick * 0.9}) hue-rotate(${sick * 55}deg) saturate(${1 + sick})`
-            : undefined
+        zoom={
+          tween(frame, 0, scary, 1.3, 1.95, Easing.linear) +
+          punch(frame, grab, 0.2)
         }
-      />
-      <Sequence
-        from={stampAt}
-        durationInFrames={span(stampAt, shot.durationInFrames)}
+        fx={DESK_EGOR_X}
+        fy={tween(frame, 0, scary, 430, 372)}
+        shake={shakeAt(frame, grab, 14, 14)}
       >
-        <FX.Stamp text={shot.onScreen ?? ""} x={1180} y={300} size={84} />
-      </Sequence>
-    </AbsoluteFill>
-  );
-};
-
-const S4a: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const line = linesOf(shot);
-  const pitch = line("s4-01");
-  const egor = line("s4-02");
-  const guard = line("s4-03");
-  const chosen = cue(pitch, "избранных", 0.25);
-  const perks: [string, number][] = [
-    ["бумага", cue(pitch, "бумага", 0.55)],
-    ["мыло", cue(pitch, "мыло", 0.65)],
-    ["никто не срёт мимо", cue(pitch, "никто", 0.75)],
-  ];
-  const go = endOf(guard) + 2;
-  const toEgor =
-    tween(frame, egor.from - 6, egor.from + 6, 0, 1) -
-    tween(frame, guard.from - 6, guard.from + 6, 0, 1);
-  const toStepan =
-    tween(frame, guard.from - 6, guard.from + 6, 0, 1) -
-    tween(frame, go, go + 10, 0, 1);
-  const walk = tween(frame, go, go + 16, 0, 1);
-  const stepping = walk > 0 && walk < 1;
-
-  return (
-    <AbsoluteFill>
-      <Camera
-        zoom={1.45 + 0.3 * (toEgor + toStepan)}
-        fx={960 - 260 * toEgor + 270 * toStepan}
-        fy={660}
-      >
-        <Bg
-          name={
-            frame >= go + 8 && frame < go + 26 ? "corridor-open" : "corridor"
-          }
-        />
-        <Sequence from={chosen} durationInFrames={span(chosen, egor.from - 4)}>
-          <FX.GodRays x={960} y={600} r={560} />
-          <FX.Sparkles box={[760, 300, 400, 560]} />
-        </Sequence>
+        <Bg name="classroom" blur={5} />
         <Actor
           who="egor"
-          view="threeQuarter"
-          x={620}
-          floorY={962}
-          pxPerCm={3}
-          talk={egor}
-          dx={walk * 330}
-          dy={stepping ? -Math.abs(Math.sin(frame * 0.7)) * 8 : 0}
-          opacity={1 - tween(frame, go + 14, go + 20, 0, 1)}
+          x={DESK_EGOR_X}
+          floorY={BUST_FLOOR}
+          pxPerCm={BUST}
+          dx={Math.sin(frame * 2.3) * 3}
         />
-        <Actor
-          who="stepan"
-          view={frame >= go + 6 ? "front" : "threeQuarter"}
-          flip={frame < go + 6}
-          x={1290}
-          floorY={962}
-          pxPerCm={3}
-          talk={frame < egor.from ? pitch : guard}
-        />
+        <UI.Sweat x={DESK_EGOR_X} y={EGOR_FACE_Y} />
       </Camera>
-      {perks.map(([text, at], i) => (
-        <Sequence
-          key={text}
-          from={at}
-          durationInFrames={span(at, egor.from - 4)}
-        >
-          <FX.Check text={text} x={960} y={400 + i * 96} />
-        </Sequence>
-      ))}
+      <UI.Tint color="#d11f1f" opacity={0.1 + 0.14 * pulse} />
+      <UI.Vignette strength={0.85} color="80,0,0" />
     </AbsoluteFill>
   );
 };
 
-const S4b: Director = ({ shot }) => {
+const hookSound: ShotDef["sound"] = (shot) => {
+  const { grab, scary, worse, timer } = hookPlan(shot);
+  return {
+    loops: [
+      { name: "heartbeat", from: 0, to: scary, volume: 0.75 },
+      { name: "flies", from: scary, to: timer, volume: 0.4 },
+    ],
+    cues: [
+      { name: "hit", at: grab, volume: 0.7 },
+      { name: "riser", at: scary - 60, volume: 0.45 },
+      { name: "whoosh-long", at: scary - 4, volume: 0.6 },
+      { name: "sting", at: scary, volume: 0.6 },
+      { name: "hit", at: worse, volume: 0.6 },
+      { name: "boom", at: timer, volume: 0.95 },
+      { name: "tick", at: timer + 15, volume: 0.8 },
+      { name: "tick", at: timer + 30, volume: 0.8 },
+      { name: "tick", at: timer + 45, volume: 0.8 },
+    ],
+  };
+};
+
+// ───────────────────────────── class ─────────────────────────────
+
+const classPlan = (shot: TimedShot) => {
+  const c1 = lineOf(shot, "c-01");
+  const c2 = lineOf(shot, "c-02");
+  const c3 = lineOf(shot, "c-03");
+  const c4 = lineOf(shot, "c-04");
+  return {
+    c2,
+    c3,
+    c4,
+    algebra: cue(c1, "алгебра", 0.25),
+    cutlet: cue(c1, "столовская", 0.45),
+    back: cue(c1, "обратно", 0.9),
+    belly: c2.from,
+    everyone: cue(c2, "его", 0.5),
+    whole: cue(c2, "весь", 0.75),
+    stepan: c3.from - 2,
+    slowly: cue(c3, "медленно", 0.6),
+    turned: endOf(c3) - 4,
+  };
+};
+
+const EYES: [number, number][] = [
+  [330, 650],
+  [560, 610],
+  [720, 570],
+  [1180, 600],
+  [1330, 565],
+  [1450, 650],
+  [1620, 720],
+  [860, 700],
+  [1060, 690],
+];
+
+const ClassShot: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = classPlan(shot);
+
+  if (frame < p.cutlet) {
+    const board = snap(frame, p.algebra, 6);
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={tween(frame, 0, p.algebra, 1.04, 1.14) + board * 0.95}
+          fx={tween(frame, 0, p.algebra, 900, 960) + board * 115}
+          fy={540 - board * 35}
+        >
+          <Bg name="classroom" />
+        </Camera>
+        <UI.Vignette strength={0.45} />
+      </AbsoluteFill>
+    );
+  }
+
+  if (frame < p.everyone) {
+    const toBelly = snap(frame, p.belly, 6);
+    const quake = addShake(
+      shakeAt(frame, p.back, 22, 18),
+      shakeAt(frame, p.belly + 4, span(p.belly, p.everyone), 9),
+    );
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={
+            tween(frame, p.cutlet, p.belly, 1.12, 1.28) +
+            punch(frame, p.back, 0.25) +
+            toBelly * 0.6
+          }
+          fx={DESK_EGOR_X + (1 - toBelly) * 40}
+          fy={470 + toBelly * 330}
+          shake={quake}
+        >
+          <Bg name="classroom" blur={4} />
+          <Actor
+            who="egor"
+            x={DESK_EGOR_X}
+            floorY={BUST_FLOOR}
+            pxPerCm={BUST}
+            dx={frame > p.back ? Math.sin(frame * 2.1) * 3 : 0}
+          />
+          <Sequence from={p.cutlet + 3} durationInFrames={span(p.cutlet, p.belly)}>
+            <FX.CutletInset x={930} y={700} />
+          </Sequence>
+          <Sequence from={p.belly + 2} durationInFrames={span(p.belly, p.everyone)}>
+            <UI.Rings x={DESK_EGOR_X} y={820} color={YELLOW} />
+          </Sequence>
+        </Camera>
+        <UI.Tint
+          color="#d11f1f"
+          opacity={0.3 * Math.max(0, 1 - Math.abs(frame - p.back - 3) / 14)}
+        />
+        <UI.Vignette strength={0.5} />
+      </AbsoluteFill>
+    );
+  }
+
+  if (frame < p.stepan) {
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={1.04 + punch(frame, p.whole, 0.14)}
+          fx={tween(frame, p.everyone, p.stepan, 940, 1010, Easing.linear)}
+          fy={540}
+          shake={shakeAt(frame, p.whole, 12, 12)}
+        >
+          <Bg name="classroom" />
+          <Sequence from={p.everyone + 2}>
+            <UI.Eyes spots={EYES} lookAt={[960, 1500]} />
+          </Sequence>
+        </Camera>
+        <UI.Tint color="#000" opacity={0.25} />
+        <UI.Vignette strength={0.6} />
+      </AbsoluteFill>
+    );
+  }
+
+  // Stepan turns round in three steps, like the killer in the hood.
+  const view: View =
+    frame < p.slowly
+      ? "back"
+      : frame < p.slowly + Math.round((p.turned - p.slowly) / 2)
+        ? "side"
+        : frame < p.turned
+          ? "threeQuarter"
+          : "front";
+  const talking = frame >= p.c4.from;
+  return (
+    <AbsoluteFill>
+      <Camera
+        zoom={
+          tween(frame, p.stepan, p.c4.from, 1.12, 1.5, Easing.linear) +
+          (talking ? 0.25 : 0) +
+          punch(frame, p.c4.from, 0.2)
+        }
+        fx={DESK_STEPAN_X}
+        fy={STEPAN_FACE_Y + 70}
+        tilt={talking ? 3 : 0}
+      >
+        <Bg name="classroom" blur={5} />
+        <Actor
+          who="stepan"
+          view={view}
+          flip={view === "side" || view === "threeQuarter"}
+          x={DESK_STEPAN_X}
+          floorY={BUST_FLOOR}
+          pxPerCm={BUST}
+          talk={p.c4}
+        />
+        <FX.Desk />
+      </Camera>
+      <UI.Tint color="#07122e" opacity={talking ? 0.42 : 0.3} />
+      <UI.Vignette strength={0.8} />
+      <Sequence
+        from={p.stepan + 6}
+        durationInFrames={span(p.stepan + 6, p.c4.from - 2)}
+      >
+        <UI.NameTag text="СТЕПАН" note="лучший друг" x={540} y={430} />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+
+const classSound: ShotDef["sound"] = (shot) => {
+  const p = classPlan(shot);
+  return {
+    loops: [
+      { name: "amb-classroom", from: 0, to: shot.durationInFrames, volume: 0.7 },
+    ],
+    cues: [
+      { name: "whoosh-long", at: 0, volume: 0.5 },
+      { name: "whip", at: p.algebra, volume: 0.6 },
+      { name: "whoosh", at: p.cutlet - 1, volume: 0.8 },
+      { name: "pop", at: p.cutlet + 4, volume: 0.7 },
+      { name: "gurgle", at: p.back - 2, volume: 0.95 },
+      { name: "hit", at: p.back, volume: 0.7 },
+      { name: "gurgle-big", at: p.belly + 2, volume: 1 },
+      { name: "whoosh", at: p.everyone - 1, volume: 0.8 },
+      { name: "pop", at: p.everyone + 3, volume: 0.6 },
+      { name: "pop", at: p.everyone + 7, volume: 0.6 },
+      { name: "vine-boom", at: p.whole, volume: 0.55 },
+      { name: "whoosh-long", at: p.stepan - 3, volume: 0.6 },
+      { name: "riser", at: p.c4.from - 60, volume: 0.35 },
+      { name: "hit", at: p.c4.from, volume: 0.7 },
+    ],
+  };
+};
+
+// ───────────────────────────── rule 1 ─────────────────────────────
+
+const rule1Plan = (shot: TimedShot) => {
+  const a = lineOf(shot, "r1-01");
+  const b = lineOf(shot, "r1-02");
+  const c = lineOf(shot, "r1-03");
+  const d = lineOf(shot, "r1-04");
+  return {
+    a,
+    c,
+    d,
+    dont: cue(a, "не", 0.6),
+    map: b.from - 2,
+    alert: cue(b, "завуча", 0.4),
+    faster: cue(b, "ускоряет", 0.7),
+    penguin: c.from - 2,
+    words: [cue(c, "быстро", 0.45), cue(c, "мелко", 0.65), cue(c, "сжато", 0.85)],
+    route: d.from - 2,
+  };
+};
+
+const Rule1: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = rule1Plan(shot);
+  const header = (
+    <>
+      <Sequence from={p.a.from}>
+        <UI.RuleStamp n={1} />
+      </Sequence>
+      <Sequence from={p.dont} durationInFrames={span(p.dont, p.penguin)}>
+        <UI.Tip bad text="НЕ БЕГИ" />
+      </Sequence>
+      <Sequence from={p.words[0] - 6}>
+        <UI.Tip text="ИДИ КАК ПИНГВИН" />
+      </Sequence>
+    </>
+  );
+
+  if (frame < p.map) {
+    // He sprints in and is frozen mid-stride on "не беги".
+    const frozen = frame >= p.dont;
+    const run = tween(frame, 0, p.dont, 0, 1, Easing.out(Easing.quad));
+    const x = 380 + run * 560;
+    return (
+      <AbsoluteFill>
+        <AbsoluteFill
+          style={{
+            filter: frozen ? "grayscale(0.9) contrast(1.2)" : undefined,
+          }}
+        >
+          <Camera
+            zoom={1.12 + punch(frame, p.dont, 0.22)}
+            fx={x + 60}
+            fy={650}
+            shake={shakeAt(frame, p.dont, 12, 14)}
+          >
+            <Bg name="corridor" />
+            <Actor
+              who="egor"
+              view="side"
+              x={x}
+              floorY={962}
+              pxPerCm={3}
+              rotate={frozen ? 14 : 9}
+              dy={frozen ? -14 : -Math.abs(Math.sin(frame * 0.9)) * 22}
+            />
+          </Camera>
+        </AbsoluteFill>
+        <UI.Vignette strength={0.55} />
+        <Sequence from={p.dont} durationInFrames={7}>
+          <UI.Flash color="#ff3b30" peak={0.45} />
+        </Sequence>
+        {header}
+      </AbsoluteFill>
+    );
+  }
+
+  if (frame < p.penguin || frame >= p.route) {
+    const routing = frame >= p.route;
+    const drawn = tween(frame, p.route + 4, endOf(p.d) - 4, 0, 1);
+    return (
+      <AbsoluteFill>
+        <AbsoluteFill
+          style={{
+            translate: routing
+              ? undefined
+              : `${shakeAt(frame, p.alert, 14, 16)[0]}px 0`,
+          }}
+        >
+          <UI.RouteMap
+            you={routing ? drawn : tween(frame, p.map, p.map + 16, 0, 0.42)}
+            route={routing ? drawn : 0}
+            alert={routing ? 0 : snap(frame, p.alert, 6)}
+            pressure={
+              !routing && frame >= p.faster
+                ? tween(frame, p.faster, p.faster + 16, 0.25, 1)
+                : null
+            }
+            meters={routing ? drawn * 40 : null}
+          />
+        </AbsoluteFill>
+        {routing ? null : (
+          <Sequence from={p.alert} durationInFrames={7}>
+            <UI.Flash color="#ff3b30" peak={0.4} />
+          </Sequence>
+        )}
+        {header}
+      </AbsoluteFill>
+    );
+  }
+
+  // The penguin walk: every word punches the camera in closer.
+  const step = p.words.filter((at) => frame >= at).length;
+  const waddle = Math.sin(frame * 1.05);
+  const x = 720 + tween(frame, p.penguin, p.route, 0, 240, Easing.linear);
+  return (
+    <AbsoluteFill>
+      <Camera
+        zoom={
+          1.15 +
+          step * 0.28 +
+          p.words.reduce((sum, at) => sum + punch(frame, at, 0.16, 10), 0)
+        }
+        fx={x + 20}
+        fy={650 + step * 40}
+      >
+        <Bg name="corridor" />
+        <Actor
+          who="egor"
+          view="side"
+          x={x}
+          floorY={962}
+          pxPerCm={3}
+          rotate={waddle * 6}
+          dy={-Math.abs(waddle) * 7}
+        />
+      </Camera>
+      <UI.Vignette strength={0.5} />
+      {header}
+    </AbsoluteFill>
+  );
+};
+
+const rule1Sound: ShotDef["sound"] = (shot) => {
+  const p = rule1Plan(shot);
+  return {
+    loops: [
+      { name: "amb-corridor", from: 0, to: shot.durationInFrames, volume: 0.7 },
+      { name: "steps-penguin", from: p.penguin, to: p.route, volume: 0.55 },
+    ],
+    cues: [
+      { name: "whoosh-long", at: 0, volume: 0.6 },
+      { name: "stamp", at: p.a.from + 3, volume: 0.9 },
+      { name: "boom", at: p.a.from + 3, volume: 0.6 },
+      { name: "record-scratch", at: p.dont, volume: 0.5 },
+      { name: "buzzer", at: p.dont, volume: 0.4 },
+      { name: "whoosh", at: p.map - 1, volume: 0.8 },
+      { name: "sting", at: p.alert, volume: 0.45 },
+      { name: "hit", at: p.alert, volume: 0.7 },
+      { name: "gurgle", at: p.faster, volume: 0.8 },
+      { name: "whoosh", at: p.penguin - 1, volume: 0.8 },
+      { name: "pop", at: p.words[0] - 6, volume: 0.6 },
+      ...p.words.map((at) => ({ name: "hit" as const, at, volume: 0.55 })),
+      { name: "whoosh", at: p.route - 1, volume: 0.8 },
+      { name: "ding", at: endOf(p.d) - 4, volume: 0.5 },
+    ],
+  };
+};
+
+// ───────────────────────────── booths ─────────────────────────────
+
+const boothsPlan = (shot: TimedShot) => {
+  const b1 = lineOf(shot, "b-01");
+  const b2 = lineOf(shot, "b-02");
+  const b3 = lineOf(shot, "b-03");
+  const b4 = lineOf(shot, "b-04");
+  const b5 = lineOf(shot, "b-05");
+  return {
+    b2,
+    b4,
+    first: cue(b1, "двери", 0.5) - 2,
+    none: cue(b1, "нет", 0.8),
+    rule: b2.from,
+    noDoor: cue(b2, "нет", 0.3),
+    sit: cue(b2, "садись", 0.45),
+    meme: cue(b2, "через", 0.55),
+    memeWord: cue(b2, "мем", 0.8),
+    second: b3.from - 2,
+    wet: cue(b3, "мокрый", 0.8),
+    culprit: b4.from - 2,
+    third: b5.from - 2,
+    open: cue(b5, "кто", 0.2),
+    smell: cue(b5, "судя", 0.5),
+    year: cue(b5, "прошлой", 0.8),
+  };
+};
+
+const Booths: ShotDef["Direct"] = ({ shot }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const line = linesOf(shot);
-  const nar = line("s4-04");
-  const knock = line("s4-05");
-  const egor = line("s4-06");
-  const sit = cue(nar, "сел", 0.1);
-  const joy = cue(nar, "счастье", 0.6);
-  const exact = cue(nar, "ровно", 0.75);
-  const tick = Math.max(8, Math.round((knock.from - 4 - exact) / 4.4));
+  const p = boothsPlan(shot);
 
-  if (frame >= knock.from && frame < egor.from) {
-    const first = knock.from + 2;
-    const second = knock.from + 11;
+  if (frame < p.first) {
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={tween(frame, 0, p.first, 1.04, 1.4, Easing.out(Easing.quad))}
+          fx={tween(frame, 0, p.first, 780, 1240, Easing.out(Easing.quad))}
+          fy={640}
+        >
+          <Bg name="restroom" />
+        </Camera>
+        <UI.Vignette strength={0.6} />
+        <Sequence from={2}>
+          <UI.PlaceTag title="ШКОЛЬНЫЙ ТУАЛЕТ" note="уровень сложности: кошмар" />
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  if (frame < p.second) {
+    const framed = frame >= p.sit && frame < p.meme;
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={
+            tween(frame, p.first, p.rule, 1.06, 1.16, Easing.linear) +
+            punch(frame, p.none, 0.2) +
+            snap(frame, p.sit, 6) * 0.3
+          }
+          fx={962}
+          fy={640 + snap(frame, p.sit, 6) * 60}
+          shake={shakeAt(frame, p.none, 12, 12)}
+        >
+          <Bg name="booth1" />
+          <Sequence from={p.none} durationInFrames={span(p.none, p.sit)}>
+            <FX.MissingDoor
+              x={690}
+              y={70}
+              width={540}
+              height={880}
+              label="ДВЕРЬ: 0 ШТ."
+            />
+          </Sequence>
+        </Camera>
+        <UI.Vignette strength={0.6} />
+        {framed ? (
+          <Sequence from={p.sit}>
+            <UI.Viewfinder x={540} y={760} width={620} height={700} />
+          </Sequence>
+        ) : null}
+        {[p.sit + 7, p.sit + 17].map((at) => (
+          <Sequence key={at} from={at} durationInFrames={6}>
+            <UI.Flash peak={0.9} length={6} />
+          </Sequence>
+        ))}
+        <UI.Tint
+          color="#000"
+          opacity={tween(frame, p.meme, p.meme + 6, 0, 0.62)}
+        />
+        <Sequence from={p.meme}>
+          <UI.MemeCard />
+        </Sequence>
+        <Sequence from={p.rule}>
+          <UI.RuleStamp n={2} />
+        </Sequence>
+        <Sequence from={p.noDoor} durationInFrames={span(p.noDoor, p.meme)}>
+          <UI.Tip bad text="НЕТ ДВЕРИ — НЕ САДИСЬ" />
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  if (frame < p.third) {
+    const popIn = spring({
+      frame: frame - p.culprit,
+      fps,
+      config: { damping: 11, stiffness: 190 },
+    });
+    const caught = frame >= p.culprit;
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={
+            caught
+              ? 1.2 + punch(frame, p.culprit, 0.16)
+              : tween(frame, p.second, p.wet, 1.15, 1.6) +
+                punch(frame, p.wet, 0.2)
+          }
+          fx={caught ? 1010 : 955}
+          fy={caught ? 600 : tween(frame, p.second, p.wet, 700, 900)}
+          tilt={caught ? -3 : 0}
+        >
+          <Bg name="booth2" />
+          <Sequence from={p.wet}>
+            <FX.WetSign x={1150} y={930} />
+          </Sequence>
+          {caught ? (
+            <Actor
+              who="stepan"
+              view="threeQuarter"
+              flip
+              x={1130}
+              floorY={closeUp(380, EGOR_HEIGHT_CM, BUST)}
+              pxPerCm={BUST}
+              talk={p.b4}
+              dx={(1 - popIn) * 520}
+              rotate={(1 - popIn) * 12}
+            />
+          ) : null}
+        </Camera>
+        <UI.Vignette strength={0.6} />
+        <Sequence
+          from={p.culprit + 5}
+          durationInFrames={span(p.culprit + 5, p.third)}
+        >
+          <UI.NameTag text="ВИНОВНИК" note="найден за 0,3 секунды" x={540} y={410} />
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  const opened = frame >= p.open;
+  const toYear = snap(frame, p.year, 6);
+  return (
+    <AbsoluteFill>
+      <Camera
+        zoom={
+          (opened
+            ? 1.12 + tween(frame, p.open, p.year, 0, 0.2, Easing.linear)
+            : tween(frame, p.third, p.open, 1.1, 1.5)) +
+          punch(frame, p.open, 0.2) +
+          toYear * 1.5
+        }
+        fx={962 + toYear * 68}
+        fy={(opened ? 620 : 520) - toYear * 420}
+        tilt={opened ? 4 * (1 - toYear) : 0}
+        shake={addShake(
+          shakeAt(frame, p.open, 16, 18),
+          shakeAt(frame, p.year, 10, 10),
+        )}
+      >
+        <Bg name={opened ? "booth3-open" : "booth3"} />
+        <Sequence from={p.open}>
+          <FX.Stink x={962} y={880} />
+          <FX.Flies x={962} y={430} />
+        </Sequence>
+      </Camera>
+      <UI.Tint
+        color="#3c7a12"
+        opacity={opened ? tween(frame, p.open, p.smell, 0.08, 0.26) : 0}
+      />
+      <UI.Vignette strength={0.7} />
+      <Sequence from={p.open} durationInFrames={7}>
+        <UI.Flash color="#b6ff5c" peak={0.5} />
+      </Sequence>
+      <Sequence from={p.year + 4}>
+        <UI.BigWord text="С 2019 ГОДА" y={1010} size={120} color={YELLOW} shake={3} />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+
+const boothsSound: ShotDef["sound"] = (shot) => {
+  const p = boothsPlan(shot);
+  return {
+    loops: [
+      { name: "amb-restroom", from: 0, to: shot.durationInFrames, volume: 0.7 },
+      { name: "heartbeat", from: p.rule, to: shot.durationInFrames, volume: 0.45 },
+      { name: "flies", from: p.open, to: shot.durationInFrames, volume: 0.45 },
+    ],
+    cues: [
+      { name: "whoosh-long", at: 0, volume: 0.6 },
+      { name: "drip", at: 12, volume: 0.6 },
+      { name: "whip", at: p.first, volume: 0.7 },
+      { name: "buzzer", at: p.none, volume: 0.45 },
+      { name: "hit", at: p.none, volume: 0.6 },
+      { name: "stamp", at: p.rule + 3, volume: 0.9 },
+      { name: "boom", at: p.rule + 3, volume: 0.6 },
+      { name: "pop", at: p.noDoor, volume: 0.6 },
+      { name: "shutter", at: p.sit + 6, volume: 0.8 },
+      { name: "shutter", at: p.sit + 16, volume: 0.8 },
+      { name: "whoosh", at: p.meme - 1, volume: 0.8 },
+      { name: "pop", at: p.meme + 14, volume: 0.5 },
+      { name: "pop", at: p.meme + 23, volume: 0.5 },
+      { name: "pop", at: p.meme + 32, volume: 0.5 },
+      { name: "vine-boom", at: p.memeWord, volume: 0.55 },
+      { name: "whip", at: p.second, volume: 0.7 },
+      { name: "drip", at: p.second + 8, volume: 0.7 },
+      { name: "hit", at: p.wet, volume: 0.6 },
+      { name: "record-scratch", at: p.culprit, volume: 0.45 },
+      { name: "pop", at: p.culprit + 5, volume: 0.6 },
+      { name: "whip", at: p.third, volume: 0.7 },
+      { name: "riser", at: p.open - 60, volume: 0.35 },
+      { name: "sting", at: p.open, volume: 0.6 },
+      { name: "hit", at: p.open, volume: 0.7 },
+      { name: "whoosh", at: p.year - 1, volume: 0.8 },
+      { name: "stamp", at: p.year + 5, volume: 0.8 },
+    ],
+  };
+};
+
+// ───────────────────────────── rule 3 ─────────────────────────────
+
+const rule3Plan = (shot: TimedShot) => {
+  const a = lineOf(shot, "r3-01");
+  const b = lineOf(shot, "r3-02");
+  const c = lineOf(shot, "r3-03");
+  return {
+    a,
+    b,
+    c,
+    verdict: cue(a, "учитель", 0.8),
+    corridor: b.from - 2,
+    door: cue(b, "дверь", 0.5),
+    named: cue(b, "учительский", 0.65),
+    inside: c.from - 2,
+    perks: [cue(c, "бумага", 0.05), cue(c, "мыло", 0.3), cue(c, "замок", 0.55)],
+    flower: cue(c, "ромашкой", 0.85),
+  };
+};
+
+const Rule3: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = rule3Plan(shot);
+  const stamp = (
+    <Sequence from={p.a.from} durationInFrames={span(p.a.from, p.inside)}>
+      <UI.RuleStamp n={3} />
+    </Sequence>
+  );
+
+  if (frame < p.corridor) {
+    return (
+      <AbsoluteFill>
+        <UI.Compare verdictAt={p.verdict} />
+        <Sequence from={p.a.from + 8} durationInFrames={span(p.a.from, p.corridor)}>
+          <UI.Tip text="ДУМАЙ КАК УЧИТЕЛЬ" />
+        </Sequence>
+        {stamp}
+      </AbsoluteFill>
+    );
+  }
+
+  if (frame < p.inside) {
+    const open = frame >= p.named + 5;
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={
+            tween(frame, p.corridor, p.named, 1.04, 1.4, Easing.out(Easing.quad)) +
+            punch(frame, p.named, 0.2) +
+            tween(frame, p.named, p.inside, 0, 0.5, Easing.in(Easing.quad))
+          }
+          fx={960}
+          fy={tween(frame, p.corridor, p.named, 600, 640)}
+        >
+          <Bg name={open ? "corridor-open" : "corridor"} />
+          <Sequence from={p.door} durationInFrames={span(p.door, p.inside)}>
+            <FX.GodRays x={960} y={600} r={560} />
+            <FX.Sparkles box={[760, 300, 400, 560]} />
+          </Sequence>
+          <Actor
+            who="egor"
+            view="back"
+            x={960}
+            floorY={tween(frame, p.corridor, p.inside, 1040, 950)}
+            pxPerCm={3}
+            scale={tween(frame, p.corridor, p.inside, 1.05, 0.82)}
+            dy={-Math.abs(Math.sin(frame * 1.05)) * 6}
+            rotate={Math.sin(frame * 1.05) * 4}
+            opacity={1 - tween(frame, p.inside - 8, p.inside - 2, 0, 1)}
+          />
+        </Camera>
+        <UI.Vignette strength={0.5} />
+        <Sequence from={p.named} durationInFrames={span(p.named, p.inside)}>
+          <UI.Tip text="ТОЛЬКО ДЛЯ УЧИТЕЛЕЙ" />
+        </Sequence>
+        {stamp}
+      </AbsoluteFill>
+    );
+  }
+
+  const toFlower = snap(frame, p.flower, 6);
+  return (
+    <AbsoluteFill>
+      <Camera
+        zoom={
+          tween(frame, p.inside, p.flower, 1.04, 1.22, Easing.linear) +
+          toFlower * 1.5
+        }
+        fx={TOILET_X - 40 + toFlower * 85}
+        fy={600 - toFlower * 165}
+      >
+        <Bg name="teacher-toilet" />
+        <Sequence from={p.inside}>
+          <FX.Sparkles box={[620, 160, 860, 760]} n={14} />
+        </Sequence>
+      </Camera>
+      <UI.Tint color="#ffd66b" opacity={0.14} />
+      <Sequence from={p.inside} durationInFrames={6}>
+        <UI.Flash color="#fff3c4" peak={0.7} />
+      </Sequence>
+      <Sequence from={p.inside} durationInFrames={span(p.inside, p.flower - 2)}>
+        <UI.Checklist
+          y={330}
+          items={["БУМАГА", "МЫЛО", "ЗАМОК"].map((text, i) => ({
+            text,
+            at: p.perks[i] - p.inside,
+          }))}
+        />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+
+const rule3Sound: ShotDef["sound"] = (shot) => {
+  const p = rule3Plan(shot);
+  return {
+    loops: [
+      { name: "amb-corridor", from: 0, to: p.inside, volume: 0.6 },
+      { name: "amb-restroom", from: p.inside, to: shot.durationInFrames, volume: 0.35 },
+    ],
+    cues: [
+      { name: "whoosh-long", at: 0, volume: 0.6 },
+      { name: "stamp", at: p.a.from + 3, volume: 0.9 },
+      { name: "boom", at: p.a.from + 3, volume: 0.6 },
+      { name: "buzzer", at: 12, volume: 0.35 },
+      { name: "ding", at: p.verdict, volume: 0.6 },
+      { name: "whoosh", at: p.corridor - 1, volume: 0.8 },
+      { name: "choir", at: p.door, volume: 0.6 },
+      { name: "hit", at: p.named, volume: 0.6 },
+      { name: "whoosh-long", at: p.inside - 4, volume: 0.6 },
+      ...p.perks.map((at) => ({ name: "pop" as const, at, volume: 0.7 })),
+      { name: "whoosh", at: p.flower - 1, volume: 0.7 },
+      { name: "ding", at: p.flower + 2, volume: 0.5 },
+    ],
+  };
+};
+
+// ───────────────────────────── bliss ─────────────────────────────
+
+const blissPlan = (shot: TimedShot) => {
+  const t1 = lineOf(shot, "t-01");
+  const t2 = lineOf(shot, "t-02");
+  const t3 = lineOf(shot, "t-03");
+  const joy = cue(t1, "четыре", 0.45);
+  const steps = t2.from - 3;
+  return {
+    t3,
+    sit: cue(t1, "садишься", 0.2),
+    joy,
+    steps,
+    tick: Math.max(5, Math.floor((steps - joy) / 4)),
+    handle: cue(t2, "ручка", 0.5) - 2,
+    shout: t3.from - 2,
+  };
+};
+
+const Bliss: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const p = blissPlan(shot);
+
+  if (frame >= p.shout) {
+    const first = p.shout + 3;
+    const second = p.shout + 11;
     const swing = (at: number) =>
       tween(frame, at - 3, at, 0, 1) - tween(frame, at, at + 5, 0, 1);
     return (
       <AbsoluteFill>
         <Camera
-          zoom={1.7}
-          fx={960}
-          fy={610}
+          zoom={1.1 + punch(frame, first, 0.14) + punch(frame, second, 0.18)}
+          fx={980}
+          fy={700}
           shake={addShake(
-            shakeAt(frame, first, 8, 14),
-            shakeAt(frame, second, 8, 14),
+            shakeAt(frame, first, 9, 20),
+            shakeAt(frame, second, 14, 26),
           )}
         >
           <Bg name="corridor" />
+          <AtTheDoor dx={0} knock={Math.max(swing(first), swing(second))} />
         </Camera>
-        <FX.Headmaster x={560} knock={Math.max(swing(first), swing(second))} />
-        <Sequence from={first} durationInFrames={14}>
-          <FX.Impact text="ТУК!" x={1260} y={280} size={150} />
+        <UI.Tint color="#1a0505" opacity={0.3} />
+        <UI.Vignette strength={0.75} color="60,0,0" />
+        <Sequence from={second - 2}>
+          <UI.BigWord text="ЗАНЯТО?!" y={470} size={170} />
         </Sequence>
-        <Sequence from={second} durationInFrames={16}>
-          <FX.Impact text="ТУК!" x={1430} y={450} size={190} rotate={7} />
-        </Sequence>
-        <Sequence
-          from={knock.from + 14}
-          durationInFrames={span(knock.from + 14, egor.from)}
-        >
-          <FX.IntroCard text={shot.onScreen ?? ""} x={1330} y={690} />
+        <Sequence from={first} durationInFrames={6}>
+          <UI.Flash peak={0.5} />
         </Sequence>
       </AbsoluteFill>
     );
   }
 
-  const caught = frame >= egor.from;
-  const seated = frame >= sit;
-  const drop = spring({
-    frame: frame - sit,
-    fps,
-    config: { damping: 9, stiffness: 140 },
-  });
-  const over = exact + tick * 4;
-  const bliss =
-    seated && !caught
-      ? tween(frame, joy - 6, joy + 10, 0, 1) -
-        tween(frame, over, over + 4, 0, 1)
-      : 0;
-  const panic: Vec = caught ? shakeAt(frame, egor.from, 30, 14) : [0, 0];
-
-  return (
-    <AbsoluteFill>
-      <Camera
-        zoom={seated ? 1.75 : tween(frame, 0, sit, 1.03, 1.2)}
-        fx={1000}
-        fy={seated ? 520 : 560}
-        blur={seated ? 4 : 0}
-        shake={panic}
-      >
-        <Bg name="teacher-toilet" />
-      </Camera>
-      {seated ? (
-        <Actor
-          who="egor"
-          x={800}
-          floorY={closeFloor(250)}
-          pxPerCm={CLOSE}
-          talk={egor}
-          dx={panic[0] * 2}
-          dy={(drop - 1) * 700 - Math.sin(frame * 0.07) * 8 * bliss + panic[1]}
-        />
-      ) : (
-        <FX.Sparkles box={[300, 150, 1300, 700]} n={14} />
-      )}
-      {bliss > 0 ? (
-        <>
-          <FX.Tint color="#ffd66b" opacity={0.22 * bliss} />
-          <FX.Halo x={805} y={150} opacity={bliss} />
-          <FX.Sparkles box={[330, 60, 950, 620]} n={10} />
-        </>
-      ) : null}
-      <Sequence from={exact} durationInFrames={span(exact, knock.from)}>
-        <FX.HappyTimer x={1430} y={360} tick={tick} />
-      </Sequence>
-      <Sequence from={egor.from}>
-        <FX.Sweat x={800} y={330} />
-      </Sequence>
-      <Sequence
-        from={egor.from + 3}
-        durationInFrames={span(egor.from + 3, shot.durationInFrames)}
-      >
-        <FX.Impact
-          text="ЗАНЯТО!"
-          x={1340}
-          y={390}
-          size={200}
-          color="#fff"
-          rotate={5}
-        />
-      </Sequence>
-    </AbsoluteFill>
-  );
-};
-
-const S5: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const line = linesOf(shot);
-  const panic = line("s5-01");
-  const take = line("s5-02");
-  const rage = line("s5-03");
-  const grades = line("s5-04");
-  const nar = line("s5-05");
-  const rip = endOf(nar) + 10;
-
-  if (frame >= rip) {
-    return (
-      <AbsoluteFill style={{ backgroundColor: "#0e0c0b" }}>
-        <Sequence from={rip}>
-          <FX.Pages />
-          <FX.Impact text="ХРРРСЬ!" x={960} y={500} size={260} />
-        </Sequence>
-      </AbsoluteFill>
-    );
-  }
-
-  const slide = spring({
-    frame: frame - (take.from + 4),
-    fps,
-    config: { damping: 13, stiffness: 110 },
-  });
-  const fury = shakeAt(frame, cue(rage, "придурок", 0.7), 18, 12);
-  const push = tween(frame, nar.from, endOf(nar), 0, 1);
-  const twos = cue(grades, "двойки", 0.7);
-
-  return (
-    <AbsoluteFill>
-      <Camera zoom={1.75 + push * 0.2} fx={1230} fy={700} shake={fury}>
-        <Bg name="teacher-toilet" />
-      </Camera>
-      <Sequence
-        from={panic.from + 8}
-        durationInFrames={span(panic.from + 8, take.from)}
-      >
-        <FX.Callout x={846} y={452} label="БУМАГА: 0" />
-      </Sequence>
-      <Actor
-        who="egor"
-        x={390}
-        floorY={closeFloor(240)}
-        pxPerCm={CLOSE}
-        talk={frame < rage.from ? panic : rage}
-        dx={fury[0] * 2}
-        scale={1 + push * 0.08}
-      />
-      {[take, grades].map((voice) => (
-        <Sequence
-          key={voice.id}
-          from={voice.from}
-          durationInFrames={voice.durationInFrames + 8}
-        >
-          <FX.DoorVoice x={1290} y={250} />
-        </Sequence>
-      ))}
-      {frame >= take.from + 4 ? (
-        <FX.Register
-          x={1116 + slide * 214}
-          y={1040 - slide * 330}
-          rotate={-70 + slide * 62 + fury[0]}
-          scale={0.35 + slide * 0.65}
-        />
-      ) : null}
-      <Sequence from={twos} durationInFrames={span(twos, nar.from)}>
-        <FX.Grades x={1640} y={520} />
-      </Sequence>
-      <Sequence from={nar.from + 6} durationInFrames={span(nar.from + 6, rip)}>
-        <FX.Decision x={1560} y={300} />
-      </Sequence>
-    </AbsoluteFill>
-  );
-};
-
-const S6: Director = ({ shot }) => {
-  const frame = useCurrentFrame();
-  const line = linesOf(shot);
-  const teacher = line("s6-01");
-  const nar = line("s6-02");
-  const none = cue(nar, "двойки", 0.4);
-  const card = cue(nar, "егор", 0.6);
-  const subscribe = cue(nar, "подписывайся", 0.8);
-
-  if (frame < nar.from) {
-    // The register blinks out of existence on the teacher's desk.
-    const gone = frame > teacher.from + 16 || Math.floor(frame / 4) % 2 === 1;
+  if (frame >= p.handle) {
     return (
       <AbsoluteFill>
         <Camera
-          zoom={tween(frame, 0, teacher.from + 24, 1.1, 2.1)}
-          fx={905}
-          fy={640}
+          zoom={2.5 + tween(frame, p.handle, p.shout, 0, 0.5, Easing.linear)}
+          fx={DOOR_HANDLE[0]}
+          fy={DOOR_HANDLE[1]}
+          shake={[
+            Math.sin(frame * 2.9) * 12,
+            Math.cos(frame * 4.3) * 6,
+          ]}
         >
-          <Bg name={gone ? "classroom-empty-desk" : "classroom"} />
+          <Bg name="teacher-toilet" />
         </Camera>
-        <Sequence from={teacher.from + 16}>
-          <FX.Question x={900} y={330} />
-          <FX.Question x={1100} y={420} />
-        </Sequence>
+        <UI.Tint color="#07122e" opacity={0.45} />
+        <UI.Vignette strength={0.85} />
       </AbsoluteFill>
     );
   }
 
-  if (frame < card) {
+  if (frame >= p.steps) {
+    const walk = tween(frame, p.steps, p.handle, 0, 1, Easing.linear);
     return (
       <AbsoluteFill>
-        <Camera zoom={1.55} fx={900} fy={470} blur={5}>
-          <Bg name="classroom-empty-desk" />
+        <Camera
+          zoom={1.08 + walk * 0.1}
+          fx={880 + walk * 100}
+          fy={700}
+          shake={[0, -Math.abs(Math.sin(walk * Math.PI * 3)) * 10]}
+        >
+          <Bg name="corridor" />
+          <AtTheDoor
+            dx={(walk - 1) * 420}
+            knock={0}
+            dy={-Math.abs(Math.sin(walk * Math.PI * 3)) * 14}
+          />
         </Camera>
-        <Actor who="egor" x={640} floorY={closeFloor(230)} pxPerCm={CLOSE} />
-        <Actor who="stepan" x={1310} floorY={closeFloor(230)} pxPerCm={CLOSE} />
-        <FX.Desk />
-        <Sequence from={nar.from}>
-          <FX.Notes x={840} y={420} />
-          <FX.Notes x={1480} y={560} />
+        <UI.Tint color="#07122e" opacity={0.5} />
+        <UI.Vignette strength={0.8} />
+      </AbsoluteFill>
+    );
+  }
+
+  const seated = frame >= p.sit;
+  const drop = spring({
+    frame: frame - p.sit,
+    fps,
+    config: { damping: 10, stiffness: 150 },
+  });
+  const glow = tween(frame, p.joy - 6, p.joy + 8, 0, 1);
+  const count = Math.min(3, Math.floor((frame - p.joy) / p.tick));
+  return (
+    <AbsoluteFill>
+      <Camera
+        zoom={
+          seated
+            ? 1.22 +
+              punch(frame, p.sit, 0.18) +
+              tween(frame, p.sit, p.steps, 0, 0.25, Easing.linear)
+            : tween(frame, 0, p.sit, 1.3, 1.1)
+        }
+        fx={TOILET_X}
+        fy={seated ? 440 : 700}
+      >
+        <Bg name="teacher-toilet" blur={seated ? 4 : 0} />
+        {seated ? (
+          <>
+            <Actor
+              who="egor"
+              x={TOILET_X}
+              floorY={BUST_FLOOR}
+              pxPerCm={BUST}
+              dy={(drop - 1) * 700 - Math.sin(frame * 0.07) * 8 * glow}
+            />
+            {glow > 0 ? (
+              <>
+                <FX.Halo x={TOILET_X + 5} y={150} opacity={glow} />
+                <FX.Sparkles box={[720, 60, 660, 620]} n={12} />
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </Camera>
+      <UI.Tint color="#ffd66b" opacity={0.26 * glow} />
+      <UI.Vignette strength={0.45} />
+      {frame >= p.joy ? (
+        <Sequence key={count} from={p.joy + count * p.tick}>
+          <UI.BigWord
+            text={String(count + 1)}
+            y={420}
+            size={260}
+            color={YELLOW}
+            rotate={count % 2 ? 6 : -6}
+            shake={0}
+          />
         </Sequence>
-        <Sequence from={none} durationInFrames={span(none, card)}>
-          <FX.Stamp
-            text="ДВОЕК В ЖУРНАЛЕ: 0"
-            x={960}
-            y={150}
-            size={84}
-            color="#1f8a3d"
-            rotate={-3}
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+
+const blissSound: ShotDef["sound"] = (shot) => {
+  const p = blissPlan(shot);
+  return {
+    loops: [{ name: "amb-restroom", from: 0, to: p.steps, volume: 0.4 }],
+    cues: [
+      { name: "whoosh-long", at: 0, volume: 0.5 },
+      { name: "hit", at: p.sit, volume: 0.6 },
+      { name: "ding", at: p.sit + 4, volume: 0.7 },
+      { name: "toot", at: p.sit + 12, volume: 0.5 },
+      { name: "choir", at: p.joy - 4, volume: 0.75 },
+      ...[0, 1, 2, 3].map((i) => ({
+        name: "pop" as const,
+        at: p.joy + i * p.tick,
+        volume: 0.7,
+      })),
+      { name: "record-scratch", at: p.steps, volume: 0.7 },
+      { name: "steps-slow", at: p.steps + 2, volume: 1 },
+      { name: "whip", at: p.handle, volume: 0.6 },
+      { name: "rattle", at: p.handle + 2, volume: 1 },
+      { name: "whip", at: p.shout, volume: 0.6 },
+      { name: "knock", at: p.shout + 2, volume: 1 },
+      { name: "boom", at: p.shout + 11, volume: 0.7 },
+    ],
+  };
+};
+
+// ───────────────────────────── rule 4 ─────────────────────────────
+
+const rule4Plan = (shot: TimedShot) => {
+  const a = lineOf(shot, "r4-01");
+  const b = lineOf(shot, "r4-02");
+  const c = lineOf(shot, "r4-03");
+  return {
+    a,
+    b,
+    quiet: cue(a, "не", 0.25),
+    bass: cue(a, "отвечай", 0.8),
+    answer: b.from - 2,
+    away: c.from - 2,
+    breathe: cue(c, "ты", 0.55) - 2,
+  };
+};
+
+const Rule4: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = rule4Plan(shot);
+
+  if (frame >= p.away && frame < p.breathe) {
+    const walk = tween(frame, p.away, p.breathe, 0, 1, Easing.linear);
+    return (
+      <AbsoluteFill>
+        <Camera zoom={1.1} fx={980 - walk * 120} fy={700}>
+          <Bg name="corridor" />
+          <AtTheDoor
+            dx={-walk * 620}
+            knock={0}
+            dy={-Math.abs(Math.sin(walk * Math.PI * 3)) * 14}
+          />
+        </Camera>
+        <UI.Tint color="#07122e" opacity={0.4} />
+        <UI.Vignette strength={0.7} />
+      </AbsoluteFill>
+    );
+  }
+
+  const relieved = frame >= p.breathe;
+  const answering = frame >= p.answer && frame < p.away;
+  const sigh = tween(frame, p.breathe, p.breathe + 18, 0, 1, Easing.out(Easing.quad));
+  const dial = frame >= p.bass && frame < p.answer;
+  return (
+    <AbsoluteFill>
+      <Camera
+        zoom={
+          relieved
+            ? 1.5 - sigh * 0.22
+            : answering
+              ? 2.05 + punch(frame, p.b.from, 0.25)
+              : tween(frame, 0, p.answer, 1.3, 1.62, Easing.linear)
+        }
+        fx={TOILET_X}
+        fy={answering ? 385 : 430}
+        shake={
+          answering
+            ? [Math.sin(frame * 1.9) * 9, Math.cos(frame * 2.7) * 6]
+            : [0, 0]
+        }
+      >
+        <Bg name="teacher-toilet" blur={4} />
+        <Actor
+          who="egor"
+          x={TOILET_X}
+          floorY={BUST_FLOOR}
+          pxPerCm={BUST}
+          talk={p.b}
+          dx={relieved ? 0 : Math.sin(frame * 2.3) * 2}
+          dy={sigh * 18}
+        />
+        {relieved ? null : <UI.Sweat x={TOILET_X} y={EGOR_FACE_Y} />}
+        {answering ? (
+          <Sequence from={p.b.from}>
+            <UI.Rings x={TOILET_X} y={410} color={YELLOW} />
+          </Sequence>
+        ) : null}
+      </Camera>
+      <UI.Tint
+        color={relieved ? "#ffd66b" : "#07122e"}
+        opacity={relieved ? 0.14 * sigh : 0.4}
+      />
+      <UI.Vignette strength={relieved ? 0.4 : 0.8} />
+      <UI.Tint color="#000" opacity={dial ? 0.5 : 0} />
+      {dial ? (
+        <Sequence from={p.bass}>
+          <UI.VoiceMeter
+            value={tween(frame, p.bass + 4, p.bass + 20, 0.08, 1)}
+          />
+        </Sequence>
+      ) : null}
+      {relieved ? null : (
+        <>
+          <Sequence from={p.a.from} durationInFrames={span(p.a.from, p.away)}>
+            <UI.RuleStamp n={4} />
+          </Sequence>
+          <Sequence from={p.quiet} durationInFrames={span(p.quiet, p.bass)}>
+            <UI.Tip bad text="НЕ МОЛЧИ" />
+          </Sequence>
+          <Sequence from={p.bass} durationInFrames={span(p.bass, p.away)}>
+            <UI.Tip text="ОТВЕЧАЙ БАСОМ" />
+          </Sequence>
+        </>
+      )}
+    </AbsoluteFill>
+  );
+};
+
+const rule4Sound: ShotDef["sound"] = (shot) => {
+  const p = rule4Plan(shot);
+  return {
+    loops: [
+      { name: "amb-restroom", from: 0, to: shot.durationInFrames, volume: 0.35 },
+      { name: "heartbeat", from: 0, to: p.answer, volume: 0.8 },
+    ],
+    cues: [
+      { name: "whip", at: 0, volume: 0.6 },
+      { name: "stamp", at: p.a.from + 3, volume: 0.9 },
+      { name: "boom", at: p.a.from + 3, volume: 0.6 },
+      { name: "pop", at: p.quiet, volume: 0.6 },
+      { name: "whoosh", at: p.bass - 1, volume: 0.7 },
+      { name: "ding", at: p.bass + 18, volume: 0.5 },
+      { name: "whip", at: p.answer, volume: 0.6 },
+      { name: "boom", at: p.b.from, volume: 1, rate: 0.8 },
+      { name: "whoosh", at: p.away - 1, volume: 0.7 },
+      { name: "steps-away", at: p.away + 2, volume: 1 },
+      { name: "whoosh", at: p.breathe - 1, volume: 0.6 },
+      { name: "exhale", at: p.breathe + 2, volume: 0.9 },
+    ],
+  };
+};
+
+// ───────────────────────────── no paper ─────────────────────────────
+
+const paperPlan = (shot: TimedShot) => {
+  const a = lineOf(shot, "p-01");
+  const b = lineOf(shot, "p-02");
+  const c = lineOf(shot, "p-03");
+  return {
+    a,
+    b,
+    c,
+    none: cue(a, "бумаги", 0.7),
+    door: b.from - 2,
+    crawl: cue(b, "медленно", 0.3),
+    take: c.from - 2,
+    twos: cue(c, "двойки", 0.85),
+  };
+};
+
+const Paper: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = paperPlan(shot);
+
+  if (frame < p.door) {
+    const hit = snap(frame, p.none, 5);
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={tween(frame, 0, p.none, 1.5, 2, Easing.linear) + hit * 1.1}
+          fx={tween(frame, 0, p.none, 800, HOLDER[0] - 40) + hit * 40}
+          fy={tween(frame, 0, p.none, 470, HOLDER[1] - 20) + hit * 20}
+          shake={shakeAt(frame, p.none, 14, 16)}
+        >
+          <Bg name="teacher-toilet" />
+          <Sequence from={p.none + 2}>
+            <UI.Callout x={HOLDER[0]} y={HOLDER[1]} label="БУМАГА: 0" />
+          </Sequence>
+        </Camera>
+        <UI.Tint
+          color="#07122e"
+          opacity={tween(frame, 0, p.none, 0.1, 0.4, Easing.linear)}
+        />
+        <UI.Vignette strength={0.75} color={frame >= p.none ? "70,0,0" : "0,0,0"} />
+        <Sequence from={p.none} durationInFrames={7}>
+          <UI.Flash color="#ff3b30" peak={0.5} />
+        </Sequence>
+        <Sequence from={p.none + 2}>
+          <UI.Checklist
+            y={360}
+            items={[{ text: "БУМАГА", at: -20, failAt: 8 }]}
           />
         </Sequence>
       </AbsoluteFill>
     );
   }
 
+  const slide = tween(frame, p.crawl, endOf(p.b) - 4, 0, 1, Easing.out(Easing.quad));
+  const close = snap(frame, p.take, 7);
   return (
-    <Sequence from={card}>
-      <FX.EndCard subscribeAt={Math.max(0, subscribe - card)} />
-    </Sequence>
+    <AbsoluteFill>
+      <Camera
+        zoom={1.9 + close * 0.7 + punch(frame, p.twos, 0.2)}
+        fx={1230 - close * 60}
+        fy={930}
+        at={900}
+        tilt={-3 * close}
+        shake={shakeAt(frame, p.twos, 12, 12)}
+      >
+        <Bg name="teacher-toilet" />
+        <FX.Register
+          x={1345 - slide * 185}
+          y={985}
+          rotate={-96 + slide * 14 + Math.sin(frame * 0.8) * (1 - slide) * 3}
+          scale={0.36}
+        />
+      </Camera>
+      <UI.Tint color="#07122e" opacity={0.25} />
+      <UI.Vignette strength={0.7} />
+      <Sequence from={p.twos}>
+        <UI.BigWord text="2  2  2" y={470} size={230} color="#ff3b30" />
+      </Sequence>
+    </AbsoluteFill>
   );
 };
 
-export const DIRECTORS: Record<string, Director> = {
-  s1: S1,
-  s2: S2,
-  s3a: S3a,
-  s3b: S3b,
-  s3c: S3c,
-  s4a: S4a,
-  s4b: S4b,
-  s5: S5,
-  s6: S6,
+const paperSound: ShotDef["sound"] = (shot) => {
+  const p = paperPlan(shot);
+  return {
+    loops: [
+      { name: "amb-restroom", from: 0, to: shot.durationInFrames, volume: 0.45 },
+    ],
+    cues: [
+      { name: "riser", at: p.none - 60, volume: 0.5 },
+      { name: "record-scratch", at: p.none, volume: 0.75 },
+      { name: "hit", at: p.none, volume: 0.8 },
+      { name: "buzzer", at: p.none + 10, volume: 0.5 },
+      { name: "whoosh", at: p.door - 1, volume: 0.7 },
+      { name: "slide", at: p.crawl, volume: 1 },
+      { name: "whip", at: p.take, volume: 0.6 },
+      { name: "vine-boom", at: p.twos, volume: 0.6 },
+    ],
+  };
 };
 
-/** Used for a shot that has no direction yet: just the set and the subtitles. */
-export const PlainShot: Director = () => (
-  <AbsoluteFill>
-    <Camera>
-      <Bg name="classroom" />
-    </Camera>
-  </AbsoluteFill>
-);
+// ───────────────────────────── final ─────────────────────────────
+
+const finalPlan = (shot: TimedShot) => {
+  const f = lineOf(shot, "f-01");
+  return {
+    f,
+    seek: cue(f, "учительница", 0.25) - 2,
+    journal: cue(f, "журнал", 0.5),
+    look: cue(f, "и", 0.6) - 2,
+    straight: cue(f, "прямо", 0.75),
+    you: cue(f, "тебя", 0.95),
+  };
+};
+
+const Final: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = finalPlan(shot);
+
+  if (frame < p.look) {
+    const desk = snap(frame, p.seek, 7);
+    return (
+      <AbsoluteFill>
+        <Camera
+          zoom={
+            tween(frame, 0, p.seek, 1.04, 1.12, Easing.linear) +
+            desk * 0.9 +
+            punch(frame, p.journal, 0.18)
+          }
+          fx={960 - desk * 55}
+          fy={540 + desk * 110}
+        >
+          <Bg name="classroom-empty-desk" />
+        </Camera>
+        <UI.Vignette strength={0.55} />
+        <Sequence from={p.journal}>
+          <UI.BigWord text="?" y={470} size={300} color={YELLOW} shake={4} />
+        </Sequence>
+      </AbsoluteFill>
+    );
+  }
+
+  const pulse = 0.5 + 0.5 * Math.sin((frame / 30) * Math.PI * 2 * 1.67);
+  const frozen = frame >= p.you + 10;
+  return (
+    <AbsoluteFill style={{ filter: frozen ? "contrast(1.25) saturate(0.6)" : undefined }}>
+      <Camera
+        zoom={
+          tween(frame, p.look, p.you, 1.15, 1.75, Easing.linear) +
+          punch(frame, p.you, 0.3, 18)
+        }
+        fx={DESK_EGOR_X}
+        fy={tween(frame, p.look, p.you, 470, 385)}
+        shake={shakeAt(frame, p.you, 14, 14)}
+      >
+        <Bg name="classroom-empty-desk" blur={5} />
+        <Actor
+          who="egor"
+          x={DESK_EGOR_X}
+          floorY={BUST_FLOOR}
+          pxPerCm={BUST}
+          dx={frozen ? 0 : Math.sin(frame * 2.3) * 2.5}
+        />
+        <UI.Sweat x={DESK_EGOR_X} y={EGOR_FACE_Y} />
+        <FX.Desk />
+      </Camera>
+      <UI.Tint color="#d11f1f" opacity={0.08 + 0.14 * pulse} />
+      <UI.Vignette strength={0.85} color="80,0,0" />
+      <Sequence from={p.straight}>
+        <UI.Viewfinder x={540} y={740} width={640} height={700} />
+      </Sequence>
+      <Sequence from={p.you} durationInFrames={7}>
+        <UI.Flash color="#ff3b30" peak={0.55} />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+
+const finalSound: ShotDef["sound"] = (shot) => {
+  const p = finalPlan(shot);
+  return {
+    loops: [
+      { name: "amb-classroom", from: 0, to: shot.durationInFrames, volume: 0.6 },
+      { name: "heartbeat", from: p.look, to: shot.durationInFrames, volume: 0.85 },
+    ],
+    cues: [
+      { name: "bell", at: 0, volume: 0.5 },
+      { name: "whoosh-long", at: 0, volume: 0.5 },
+      { name: "whip", at: p.seek, volume: 0.6 },
+      { name: "pop", at: p.journal, volume: 0.7 },
+      { name: "whoosh", at: p.look - 1, volume: 0.8 },
+      { name: "riser", at: p.you - 60, volume: 0.5 },
+      { name: "shutter", at: p.straight, volume: 0.6 },
+      { name: "sting", at: p.you, volume: 0.7 },
+      { name: "boom", at: p.you, volume: 0.8 },
+    ],
+  };
+};
+
+// ───────────────────────────── question ─────────────────────────────
+
+const ctaPlan = (shot: TimedShot) => {
+  const e = lineOf(shot, "e-01");
+  return { e, subscribe: endOf(e) + 6 };
+};
+
+const Cta: ShotDef["Direct"] = ({ shot }) => {
+  const frame = useCurrentFrame();
+  const p = ctaPlan(shot);
+  const leave = tween(frame, p.subscribe - 6, p.subscribe + 4, 0, 1);
+  return (
+    <UI.EndCard question={["А ТЫ БЫ", "ПРИЗНАЛСЯ?"]} subscribeAt={p.subscribe}>
+      <div
+        style={{
+          position: "absolute",
+          left: 250,
+          top: 640,
+          width: 1920,
+          height: 1080,
+          transformOrigin: "0 0",
+          scale: 1.02,
+          translate: `${leave * 900}px 0`,
+        }}
+      >
+        <Actor who="egor" x={470} floorY={1010} pxPerCm={4.6} talk={null} />
+      </div>
+    </UI.EndCard>
+  );
+};
+
+const ctaSound: ShotDef["sound"] = (shot) => {
+  const p = ctaPlan(shot);
+  return {
+    loops: [],
+    cues: [
+      { name: "whoosh-long", at: 0, volume: 0.6 },
+      { name: "boom", at: 2, volume: 0.6 },
+      { name: "pop", at: 10, volume: 0.6 },
+      { name: "whoosh", at: p.subscribe - 2, volume: 0.7 },
+      { name: "stamp", at: p.subscribe + 2, volume: 0.9 },
+      { name: "ding", at: p.subscribe + 8, volume: 0.6 },
+    ],
+  };
+};
+
+export const SHOTS: Record<ShotId, ShotDef> = {
+  hook: { Direct: Hook, sound: hookSound },
+  class: { Direct: ClassShot, sound: classSound },
+  rule1: { Direct: Rule1, sound: rule1Sound },
+  booths: { Direct: Booths, sound: boothsSound },
+  rule3: { Direct: Rule3, sound: rule3Sound },
+  bliss: { Direct: Bliss, sound: blissSound },
+  rule4: { Direct: Rule4, sound: rule4Sound },
+  paper: { Direct: Paper, sound: paperSound },
+  final: { Direct: Final, sound: finalSound },
+  cta: { Direct: Cta, sound: ctaSound },
+};
+
+/** Episode frames at which the countdown starts and at which Egor sits down. */
+export const countdownSpan = (shots: TimedShot[]): [number, number] => {
+  const hook = shots.find((shot) => shot.id === "hook");
+  const bliss = shots.find((shot) => shot.id === "bliss");
+  if (!hook || !bliss) {
+    return [0, 1];
+  }
+  return [
+    hook.start + hookPlan(hook).timer,
+    bliss.start + blissPlan(bliss).sit + 4,
+  ];
+};
