@@ -8,3 +8,4 @@ out
 
 # Voice recordings of real people used as a reference for the local voice model.
 voices
+__pycache__
