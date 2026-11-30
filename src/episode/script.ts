@@ -21,24 +21,24 @@ export type CastMember = {
   speed?: number;
 };
 
-// Native Russian voices from the ElevenLabs Voice Library, picked among the most used ones.
+// Native Russian voices from the ElevenLabs Voice Library, chosen by ear.
 // Library voices work through the API only on a paid ElevenLabs plan.
 export const cast: Record<SpeakerId, CastMember> = {
   narrator: {
     name: "Рассказчик",
-    voiceName: "Nikolay (YouTube and social media)",
-    voiceId: "3EuKHIEZbSzrHGNmdYsx",
+    voiceName: "Stanislav (deep, empathetic and warm)",
+    voiceId: "ogi2DyUAKJb7CEdqqvlU",
     speed: 1.1,
   },
   egor: {
     name: "Егор",
-    voiceName: "Dmitry (cheerful, young)",
-    voiceId: "kwajW3Xh5svCeKU5ky2S",
+    voiceName: "Ivan (warm Russian conversational)",
+    voiceId: "DhwIuljOm695yhWY4OpF",
   },
   stepan: {
     name: "Степан",
-    voiceName: "Prince Nur (smooth, young)",
-    voiceId: "oKxkBkm5a8Bmrd1Whf2c",
+    voiceName: "Alex (young, calm, resonant)",
+    voiceId: "4oaQiHBvA8CN7dnWTa1J",
   },
   director: {
     name: "Директор",
