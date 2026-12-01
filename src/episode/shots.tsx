@@ -50,20 +50,20 @@ const NO_LINE: TimedLine = {
   segments: [],
 };
 
-const lineOf = (shot: TimedShot, id: string) =>
+export const lineOf = (shot: TimedShot, id: string) =>
   shot.lines.find((line) => line.id === id) ?? NO_LINE;
 
 // Close-ups: 7 px per cm makes a head a third of the screen wide. Both boys
 // share one floor, so Stepan stays 15 cm shorter than Egor.
-const BUST = 7;
-const BUST_FLOOR = closeUp(250, EGOR_HEIGHT_CM, BUST);
-const EGOR_FACE_Y = 345;
-const STEPAN_FACE_Y = 450;
+export const BUST = 7;
+export const BUST_FLOOR = closeUp(250, EGOR_HEIGHT_CM, BUST);
+export const EGOR_FACE_Y = 345;
+export const STEPAN_FACE_Y = 450;
 
 // Where things are in the sets.
-const DESK_EGOR_X = 760;
-const DESK_STEPAN_X = 1240;
-const TOILET_X = 1047;
+export const DESK_EGOR_X = 760;
+export const DESK_STEPAN_X = 1240;
+export const TOILET_X = 1047;
 const HOLDER: [number, number] = [1155, 645];
 // The handle of the teachers' door, seen from the corridor.
 const DOOR_HANDLE: [number, number] = [1035, 640];

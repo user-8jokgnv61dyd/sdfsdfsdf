@@ -7,7 +7,12 @@
 
 export const MODEL_ID = "eleven_v3";
 
-export type SpeakerId = "narrator" | "egor" | "stepan" | "director";
+export type SpeakerId =
+  | "narrator"
+  | "egor"
+  | "stepan"
+  | "director"
+  | "teacher";
 
 export type CastMember = {
   /** Shown on screen. */
@@ -38,6 +43,11 @@ export const cast: Record<SpeakerId, CastMember> = {
     name: "Степан",
     voiceName: "Evelon (intimidating and energetic)",
     voiceId: "mOTbMAOniC3yoEvgo4bi",
+  },
+  teacher: {
+    name: "Учительница",
+    voiceName: "Mila Svetlova (Russian fairy)",
+    voiceId: "RxivyypsDodFBfmDDOZF",
   },
   director: {
     name: "Директор",
@@ -70,7 +80,7 @@ export type ShotId =
   | "cta";
 
 export type EpisodeShot = {
-  id: ShotId;
+  id: string;
   title: string;
   /** Seconds of picture before the first line; default 0.15. */
   leadIn?: number;
@@ -317,13 +327,256 @@ export const episode: EpisodeShot[] = [
   },
 ];
 
-/** Every spoken line in order, with the voice that speaks it. */
+// Episode 2, "Как пережить допрос". Line ids start with "2" so they never clash with episode 1.
+export const episode2: EpisodeShot[] = [
+  {
+    id: "hook",
+    title: "Крючок",
+    lines: [
+      {
+        id: "2h-01",
+        speaker: "narrator",
+        text: "Что делать, если ты подтёрся классным журналом — а учительница смотрит прямо на тебя?",
+        hot: { yellow: ["журналом"], red: ["подтёрся", "прямо", "на", "тебя"] },
+      },
+      {
+        id: "2h-02",
+        speaker: "narrator",
+        text: "У тебя тридцать секунд.",
+        hot: { yellow: ["тридцать", "секунд"] },
+        pauseAfter: 0.4,
+      },
+    ],
+  },
+  {
+    id: "ask",
+    title: "Кто взял журнал",
+    lines: [
+      {
+        id: "2a-01",
+        speaker: "teacher",
+        text: "[shouting] Кто, блядь, взял журнал?!",
+      },
+      {
+        id: "2a-02",
+        speaker: "narrator",
+        text: "Правило первое. Не красней. Краснеют виноватые.",
+        hot: { yellow: ["первое"], red: ["не", "красней", "виноватые"] },
+      },
+      {
+        id: "2a-03",
+        speaker: "narrator",
+        text: "Смотри в окно. Думай о вечном. И, сука, не перди.",
+        hot: { yellow: ["окно", "вечном"], red: ["сука", "перди"] },
+      },
+      {
+        id: "2a-04",
+        speaker: "narrator",
+        text: "Поздно.",
+        hot: { red: ["поздно"] },
+        pauseAfter: 0.5,
+      },
+    ],
+  },
+  {
+    id: "snitch",
+    title: "Степан поднимает руку",
+    lines: [
+      {
+        id: "2s-01",
+        speaker: "narrator",
+        text: "Правило второе. Не говори первым.",
+        hot: { yellow: ["второе"], red: ["не", "говори"] },
+      },
+      {
+        id: "2s-02",
+        speaker: "narrator",
+        text: "Степан, мудак, медленно поднимает руку.",
+        hot: { yellow: ["руку"], red: ["мудак"] },
+      },
+      {
+        id: "2s-03",
+        speaker: "stepan",
+        text: "А я знаю, где журнал.",
+      },
+      {
+        id: "2s-04",
+        speaker: "egor",
+        text: "[whispers] Молчи, сука.",
+      },
+      {
+        id: "2s-05",
+        speaker: "stepan",
+        text: "В учительском туалете.",
+        pauseAfter: 0.3,
+      },
+    ],
+  },
+  {
+    id: "flash",
+    title: "Десять минут назад",
+    lines: [
+      {
+        id: "2f-01",
+        speaker: "narrator",
+        text: "Десять минут назад. Правило третье. Улики не смывают.",
+        hot: { yellow: ["десять", "минут", "третье"], red: ["смывают"] },
+      },
+      {
+        id: "2f-02",
+        speaker: "narrator",
+        text: "Ты смыл.",
+        hot: { red: ["смыл"] },
+        pauseAfter: 0.3,
+      },
+      {
+        id: "2f-03",
+        speaker: "narrator",
+        text: "Унитаз захлебнулся. Вода пошла вверх.",
+        hot: { yellow: ["захлебнулся"], red: ["вверх"] },
+      },
+      {
+        id: "2f-04",
+        speaker: "egor",
+        text: "[shouting] Да ёб твою мать!",
+      },
+      {
+        id: "2f-05",
+        speaker: "narrator",
+        text: "Ты хватаешь вантуз. Бьёшь. Ещё. Ещё. Фонтан говна — до потолка.",
+        hot: { yellow: ["вантуз", "потолка"], red: ["фонтан", "говна"] },
+      },
+      {
+        id: "2f-06",
+        speaker: "narrator",
+        text: "Говно тонет. Журнал — нет.",
+        hot: { yellow: ["журнал"], red: ["говно", "нет"] },
+        pauseAfter: 0.3,
+      },
+    ],
+  },
+  {
+    id: "rush",
+    title: "Волна",
+    lines: [
+      {
+        id: "2r-01",
+        speaker: "narrator",
+        text: "Весь класс несётся по коридору. Впереди — учительница.",
+        hot: { yellow: ["несётся", "учительница"] },
+      },
+      {
+        id: "2r-02",
+        speaker: "narrator",
+        text: "Дверь распахивается. Волна.",
+        hot: { red: ["волна"] },
+      },
+      {
+        id: "2r-03",
+        speaker: "narrator",
+        text: "Директор выезжает на журнале, как на сёрфе. И со всей дури влетает в стену.",
+        hot: { yellow: ["директор", "сёрфе"], red: ["дури", "стену"] },
+      },
+      {
+        id: "2r-04",
+        speaker: "director",
+        text: "[shouting] Какая падла это сделала?!",
+      },
+    ],
+  },
+  {
+    id: "verdict",
+    title: "Двоек больше нет",
+    lines: [
+      {
+        id: "2v-01",
+        speaker: "narrator",
+        text: "Правило четвёртое. Если всё пошло по пизде — молчи вместе со всеми.",
+        hot: { yellow: ["четвёртое", "молчи"], red: ["пизде"] },
+      },
+      {
+        id: "2v-02",
+        speaker: "narrator",
+        text: "Учительница открывает журнал. Страницы размокли.",
+        hot: { yellow: ["журнал"], red: ["размокли"] },
+      },
+      {
+        id: "2v-03",
+        speaker: "teacher",
+        text: "[whispers] Охуеть. Ни одной двойки.",
+      },
+      {
+        id: "2v-04",
+        speaker: "narrator",
+        text: "Двоек больше нет. Ни у кого. Класс молчит, как партизаны.",
+        hot: { yellow: ["двоек", "партизаны"], red: ["нет"] },
+      },
+      {
+        id: "2v-05",
+        speaker: "stepan",
+        text: "[whispers] Не благодари.",
+      },
+    ],
+  },
+  {
+    id: "end",
+    title: "Вот теперь беги",
+    tail: 0.6,
+    lines: [
+      {
+        id: "2e-01",
+        speaker: "director",
+        text: "Раз оценок нет — контрольную пишут все. Сейчас же.",
+      },
+      {
+        id: "2e-02",
+        speaker: "narrator",
+        text: "Весь класс медленно поворачивается к тебе.",
+        hot: { yellow: ["медленно"], red: ["к", "тебе"] },
+      },
+      {
+        id: "2e-03",
+        speaker: "stepan",
+        text: "Беги, мудила.",
+      },
+      {
+        id: "2e-04",
+        speaker: "narrator",
+        text: "Правило пятое. Вот теперь — беги.",
+        hot: { yellow: ["пятое"], red: ["беги"] },
+      },
+      {
+        id: "2e-05",
+        speaker: "egor",
+        text: "[shouting] Степан, ты покойник!",
+      },
+    ],
+  },
+  {
+    id: "cta",
+    title: "Вопрос зрителю",
+    tail: 2.6,
+    lines: [
+      {
+        id: "2c-01",
+        speaker: "narrator",
+        text: "А ты бы сдал Степана? Пиши в комментариях, засранец.",
+        hot: { yellow: ["степана"] },
+      },
+    ],
+  },
+];
+
+/** Every spoken line of both episodes in order, with the voice that speaks it. */
 export const allLines = () =>
-  episode.flatMap((shot) =>
-    shot.lines.map((line) => ({
+  [episode, episode2].flatMap((shots, i) =>
+    shots.flatMap((shot) =>
+      shot.lines.map((line) => ({
       ...line,
+      episode: i + 1,
       voiceId: cast[line.speaker].voiceId,
       direction: cast[line.speaker].direction ?? "",
       speed: cast[line.speaker].speed ?? 1,
     })),
+    ),
   );

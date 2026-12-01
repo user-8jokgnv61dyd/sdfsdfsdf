@@ -10,20 +10,47 @@ import {
 import { fontFamily } from "../fonts";
 import { Captions } from "./Captions";
 import { cast } from "./script";
-import { countdownSpan, SHOTS } from "./shots";
+import { countdownSpan, ShotDef, SHOTS } from "./shots";
 import { ShotSound, Sounds } from "./sound";
 import { EpisodeProps, TimedShot } from "./timeline";
 import { Countdown, Flash, Hud, Shades } from "./ui";
 
-const Shot: React.FC<{ shot: TimedShot; first: boolean }> = ({
-  shot,
-  first,
-}) => {
-  const { Direct } = SHOTS[shot.id];
+/** What differs between episodes; everything else is shared. */
+export type EpisodeSetup = {
+  /** Shown in the HUD. */
+  badge: string;
+  defs: Record<string, ShotDef>;
+  countdown: {
+    /** Episode frames between which it runs. */
+    span: (shots: TimedShot[]) => [number, number];
+    seconds: number;
+    /** Shown when it stops, and whether stopping is good news. */
+    label: string;
+    made: boolean;
+  };
+  /** Clock and lesson in the HUD at a frame; null hides the HUD. */
+  hud: (
+    shots: TimedShot[],
+    frame: number,
+  ) => { clock: string; lesson: string } | null;
+  /** Shots that draw their own text instead of captions. */
+  ownText: string[];
+};
+
+/** Frame at which a shot of the episode starts. */
+export const startOf = (shots: TimedShot[], id: string, fallback: number) =>
+  shots.find((shot) => shot.id === id)?.start ?? fallback;
+
+const Shot: React.FC<{
+  shot: TimedShot;
+  first: boolean;
+  setup: EpisodeSetup;
+}> = ({ shot, first, setup }) => {
+  const Direct = setup.defs[shot.id]?.Direct;
 
   return (
     <AbsoluteFill>
-      <Direct shot={shot} />
+      {Direct ? <Direct shot={shot} /> : null}
       <Shades />
       {shot.lines.map((line) => (
         <Sequence
@@ -46,8 +73,7 @@ const Shot: React.FC<{ shot: TimedShot; first: boolean }> = ({
               />
             </Sequence>
           ))}
-          {/* The end card writes its own text. */}
-          {shot.id === "cta" ? null : <Captions line={line} />}
+          {setup.ownText.includes(shot.id) ? null : <Captions line={line} />}
         </Sequence>
       ))}
       {first ? null : (
@@ -60,7 +86,11 @@ const Shot: React.FC<{ shot: TimedShot; first: boolean }> = ({
 };
 
 /** Every sound of the episode on one timeline, plus the beds that span shots. */
-const mix = (shots: TimedShot[], countdown: [number, number]): ShotSound => {
+const mix = (
+  shots: TimedShot[],
+  countdown: [number, number],
+  defs: Record<string, ShotDef>,
+): ShotSound => {
   const total = shots.reduce((sum, shot) => sum + shot.durationInFrames, 0);
   const sound: ShotSound = {
     cues: [],
@@ -70,7 +100,7 @@ const mix = (shots: TimedShot[], countdown: [number, number]): ShotSound => {
     ],
   };
   for (const shot of shots) {
-    const own = SHOTS[shot.id].sound(shot);
+    const own = defs[shot.id]?.sound(shot) ?? { cues: [], loops: [] };
     sound.cues.push(
       ...own.cues.map((cue) => ({ ...cue, at: cue.at + shot.start })),
     );
@@ -85,10 +115,19 @@ const mix = (shots: TimedShot[], countdown: [number, number]): ShotSound => {
   return sound;
 };
 
-export const Episode: React.FC<EpisodeProps> = ({ shots }) => {
+export const EpisodeView: React.FC<EpisodeProps & { setup: EpisodeSetup }> = ({
+  shots,
+  setup,
+}) => {
   const frame = useCurrentFrame();
-  const countdown = useMemo(() => countdownSpan(shots), [shots]);
-  const sound = useMemo(() => mix(shots, countdown), [shots, countdown]);
+  const countdown = useMemo(
+    () => setup.countdown.span(shots),
+    [shots, setup],
+  );
+  const sound = useMemo(
+    () => mix(shots, countdown, setup.defs),
+    [shots, countdown, setup],
+  );
   const speech = useMemo(
     () =>
       shots.flatMap((shot) =>
@@ -101,17 +140,18 @@ export const Episode: React.FC<EpisodeProps> = ({ shots }) => {
   );
 
   const [from, to] = countdown;
-  const hudFrom = shots.find((shot) => shot.id === "class")?.start ?? 0;
-  const lastLesson = shots.find((shot) => shot.id === "final");
-  const hudTo = shots.find((shot) => shot.id === "cta")?.start ?? Infinity;
   const timer: Countdown | null =
     frame < from || frame > to + 80
       ? null
       : {
-          seconds: Math.ceil(60 * (1 - (frame - from) / (to - from))),
+          seconds: Math.ceil(
+            setup.countdown.seconds * (1 - (frame - from) / (to - from)),
+          ),
           done: frame >= to,
+          label: setup.countdown.label,
+          made: setup.countdown.made,
         };
-  const later = lastLesson !== undefined && frame >= lastLesson.start;
+  const hud = setup.hud(shots, frame);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#07070b", fontFamily }}>
@@ -122,14 +162,15 @@ export const Episode: React.FC<EpisodeProps> = ({ shots }) => {
             name={shot.title}
             durationInFrames={shot.durationInFrames}
           >
-            <Shot shot={shot} first={index === 0} />
+            <Shot shot={shot} first={index === 0} setup={setup} />
           </Series.Sequence>
         ))}
       </Series>
-      {frame >= hudFrom && frame < hudTo ? (
+      {hud ? (
         <Hud
-          clock={later ? "11:35" : "10:42"}
-          lesson={later ? "4-Й УРОК" : "3-Й УРОК"}
+          badge={setup.badge}
+          clock={hud.clock}
+          lesson={hud.lesson}
           countdown={timer}
         />
       ) : null}
@@ -137,3 +178,25 @@ export const Episode: React.FC<EpisodeProps> = ({ shots }) => {
     </AbsoluteFill>
   );
 };
+
+const FIRST: EpisodeSetup = {
+  badge: "СЕРИЯ 1",
+  defs: SHOTS,
+  countdown: { span: countdownSpan, seconds: 60, label: "УСПЕЛ", made: true },
+  hud: (shots, frame) => {
+    if (
+      frame < startOf(shots, "class", 0) ||
+      frame >= startOf(shots, "cta", Infinity)
+    ) {
+      return null;
+    }
+    return frame >= startOf(shots, "final", Infinity)
+      ? { clock: "11:35", lesson: "4-Й УРОК" }
+      : { clock: "10:42", lesson: "3-Й УРОК" };
+  },
+  ownText: ["cta"],
+};
+
+export const Episode: React.FC<EpisodeProps> = ({ shots }) => (
+  <EpisodeView shots={shots} setup={FIRST} />
+);
