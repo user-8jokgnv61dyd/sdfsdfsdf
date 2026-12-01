@@ -1130,6 +1130,14 @@ const REGISTRY: Record<string, Entry> = {
   gulp: generated(),
   trombone: generated(),
   typing: generated(),
+  splash: generated(),
+  geyser: generated(),
+  plunge: generated(),
+  bubbles: generated(),
+  stampede: generated(),
+  crash: generated(),
+  scream: generated(),
+  sprint: generated(),
 };
 
 // ------------------------------------------------------------------ I/O
