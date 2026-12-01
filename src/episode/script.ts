@@ -28,22 +28,21 @@ export const cast: Record<SpeakerId, CastMember> = {
     name: "Рассказчик",
     voiceName: "Stanislav (deep, empathetic and warm)",
     voiceId: "ogi2DyUAKJb7CEdqqvlU",
-    speed: 1.1,
   },
   egor: {
     name: "Егор",
-    voiceName: "Ivan (warm Russian conversational)",
-    voiceId: "DhwIuljOm695yhWY4OpF",
+    voiceName: "Dmitry (energetic and confident)",
+    voiceId: "hU3rD0Yk7DoiYULTX1pD",
   },
   stepan: {
     name: "Степан",
-    voiceName: "Alex (young, calm, resonant)",
-    voiceId: "4oaQiHBvA8CN7dnWTa1J",
+    voiceName: "Evelon (intimidating and energetic)",
+    voiceId: "mOTbMAOniC3yoEvgo4bi",
   },
   director: {
     name: "Директор",
-    voiceName: "Alex Bell (deep, confident)",
-    voiceId: "TUQNWEvVPBLzMBSVDPUA",
+    voiceName: "Mila Svetlova (Russian fairy)",
+    voiceId: "RxivyypsDodFBfmDDOZF",
   },
 };
 
