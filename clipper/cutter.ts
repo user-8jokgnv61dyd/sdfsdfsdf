@@ -41,7 +41,7 @@ export async function cutClip(opts: {
     try {
       const { frames, aspect, pictures } = await facesInClip({ ffmpeg: opts.ffmpeg, cwd, input, offset, duration });
       const faces = findWebcamFaces(frames);
-      layout = chooseLayout(faces, aspect, findWebcamRect(pictures, faces));
+      layout = chooseLayout(faces, aspect, findWebcamRect(pictures, faces, frames));
     } catch (error) {
       log(`не удалось найти вебкамеру: ${(error as Error).message}`);
     }
