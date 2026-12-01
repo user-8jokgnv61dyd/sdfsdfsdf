@@ -170,55 +170,81 @@ export function findWebcamFaces(frames: Box[][]): Box[] {
 
 export type Frames = { gray: Uint8Array[]; width: number; height: number };
 
-// Finds the webcam overlay's rectangle around the faces: the nearest long
-// straight edge on each side that holds across all sampled frames. Sides
-// without such an edge stay null.
-export function findWebcamRect(frames: Frames, faces: Box[]) {
-  const { gray, width: fw, height: fh } = frames;
-  if (gray.length === 0 || faces.length === 0) return null;
+// Finds the webcam overlay's rectangle around the faces: on each side, the
+// nearest long straight edge that holds on most frames. Only frames that
+// show the webcam face are used, so scene transitions don't hide the edges.
+// Sides without such an edge stay null.
+export function findWebcamRect(pictures: Frames, faces: Box[], frames?: Box[][]) {
+  const { width: fw, height: fh } = pictures;
+  if (faces.length === 0) return null;
+  const main = faces[0];
+  const gray = pictures.gray.filter((_, i) => !frames || frames[i]?.some((f) => iou(f, main) > 0.2));
+  if (gray.length === 0) return null;
   const fx1 = Math.min(...faces.map((f) => f.x)) * fw;
   const fy1 = Math.min(...faces.map((f) => f.y)) * fh;
   const fx2 = Math.max(...faces.map((f) => f.x + f.w)) * fw;
   const fy2 = Math.max(...faces.map((f) => f.y + f.h)) * fh;
-  const faceW = fx2 - fx1;
-  const faceH = fy2 - fy1;
+  const faceW = main.w * fw;
+  const faceH = main.h * fh;
   const px = (g: Uint8Array, x: number, y: number) => g[y * fw + x];
-  const THRESHOLD = 20;
-  const NEEDED = 0.75;
 
-  // Share of the span (over all frames) where brightness jumps between line
-  // `at` and the one before it.
-  const strength = (vertical: boolean, at: number, from: number, to: number) => {
-    let hits = 0;
-    let total = 0;
+  // Mean brightness jump between line `at` and the one before it, along the
+  // span, averaged over the frames.
+  const jump = (vertical: boolean, at: number, from: number, to: number) => {
+    const a0 = Math.max(0, Math.round(from));
+    const a1 = Math.min(vertical ? fh : fw, Math.round(to));
+    if (a1 - a0 < 4 || at < 1 || at >= (vertical ? fw : fh)) return 0;
+    let sum = 0;
     for (const g of gray) {
-      for (let i = Math.max(0, Math.round(from)); i < Math.min(vertical ? fh : fw, Math.round(to)); i++) {
-        const a = vertical ? px(g, at, i) : px(g, i, at);
-        const b = vertical ? px(g, at - 1, i) : px(g, i, at - 1);
-        if (Math.abs(a - b) > THRESHOLD) hits++;
-        total++;
+      for (let i = a0; i < a1; i++) {
+        sum += vertical ? Math.abs(px(g, at, i) - px(g, at - 1, i)) : Math.abs(px(g, i, at) - px(g, i, at - 1));
       }
     }
-    return total ? hits / total : 0;
+    return sum / gray.length / (a1 - a0);
+  };
+  // A border is a sharp ridge: clearly stronger than the lines a few pixels
+  // away on both sides. Soft room details and gradients are not. Returns its
+  // strength, or 0.
+  const ridge = (vertical: boolean, at: number, from: number, to: number) => {
+    const here = Math.max(jump(vertical, at, from, to), jump(vertical, at + 1, from, to));
+    if (here < 10) return 0;
+    const around = Math.max(jump(vertical, at - 3, from, to), jump(vertical, at + 4, from, to));
+    return here >= around * 2.5 ? here : 0;
   };
 
+  // The overlay border separates two unrelated pictures along a perfectly
+  // straight line, so it is among the strongest ridges around the face;
+  // shoulders, hair and furniture are weaker. Take the nearest ridge that is
+  // close in strength to the strongest one. The frame edge counts as a weak
+  // ridge, so an overlay in the corner still gets a side.
   const search = (vertical: boolean, start: number, end: number, from: number, to: number) => {
     const step = start < end ? 1 : -1;
     const limit = vertical ? fw : fh;
+    const found: { at: number; strength: number }[] = [];
     for (let at = Math.round(start); at !== Math.round(end); at += step) {
-      if (at <= 0 || at >= limit) return at <= 0 ? 0 : limit;
-      if (strength(vertical, at, from, to) >= NEEDED) return at;
+      if (at <= 0 || at >= limit) {
+        found.push({ at: at <= 0 ? 0 : limit, strength: 10 });
+        break;
+      }
+      const strength = ridge(vertical, at, from, to);
+      if (strength > 0) found.push({ at, strength });
     }
-    return null;
+    const best = Math.max(0, ...found.map((f) => f.strength));
+    return found.find((f) => f.strength >= best * 0.6)?.at ?? null;
   };
 
-  // Rows/columns to test along: across the face, where the overlay surely is.
-  const rows: [number, number] = [fy1 - faceH * 0.3, fy2 + faceH * 0.3];
-  const cols: [number, number] = [fx1 - faceW * 0.2, fx2 + faceW * 0.2];
-  const left = search(true, fx1 - faceW * 0.3, fx1 - faceW * 4, ...rows);
-  const right = search(true, fx2 + faceW * 0.3, fx2 + faceW * 4, ...rows);
-  const top = search(false, fy1 - faceH * 0.4, fy1 - faceH * 3, ...cols);
-  const bottom = search(false, fy2 + faceH * 0.4, fy2 + faceH * 4, ...cols);
+  // Top first: above the head there is usually just wall, so the border is
+  // clean. Then the sides along a tall strip from that border down past the
+  // chin, then the bottom along the whole width found.
+  const top = search(false, fy1, fy1 - faceH * 5, fx1 - faceW, fx2 + faceW);
+  const rowSpan: [number, number] = [top !== null ? top + 4 : fy1 - faceH, fy2 + faceH * 0.5];
+  const left = search(true, fx1 - faceW * 0.5, fx1 - faceW * 10, ...rowSpan);
+  const right = search(true, fx2 + faceW * 0.5, fx2 + faceW * 10, ...rowSpan);
+  const colSpan: [number, number] = [
+    left !== null ? left + 4 : fx1 - faceW,
+    right !== null ? right - 4 : fx2 + faceW,
+  ];
+  const bottom = search(false, fy2, fy2 + faceH * 6, ...colSpan);
   // Stay a couple of pixels inside the border so it doesn't show.
   return {
     left: left === null ? null : (left + 2) / fw,
