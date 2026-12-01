@@ -9,8 +9,10 @@ public/voiceover plus manifest.json with the timing of every word.
 
     pip install numpy faster-whisper            # once; ffmpeg must be on PATH
     python scripts/voiceover-from-files.py narrator=a.mp3 egor=b.mp3 stepan=c.mp3 director=d.mp3
+    python scripts/voiceover-from-files.py --episode 2 narrator=a2.mp3 teacher=t2.mp3
 
-Speakers that are left out keep the audio they have.
+Speakers that are left out keep the audio they have. With --episode a recording
+holds only that episode's lines; without it, the speaker's lines of every episode.
 """
 
 import difflib
@@ -101,7 +103,8 @@ def cut_lines(whisper, audio, lines):
     said = [local.norm(word.word) for word in heard]
     index = heard_index(wanted, said)
     # Letters, not words: a few misheard endings should not fail a short recording.
-    if difflib.SequenceMatcher(None, "".join(wanted), "".join(said)).ratio() < 0.6:
+    letters = difflib.SequenceMatcher(None, "".join(wanted), "".join(said), autojunk=False)
+    if letters.ratio() < 0.6:
         sys.exit(f'The recording for "{lines[0]["speaker"]}" does not read like its lines in the script.')
 
     cuts = [0.0]
@@ -113,12 +116,19 @@ def cut_lines(whisper, audio, lines):
     return [audio[int(a * RATE) : int(b * RATE)] for a, b in zip(cuts, cuts[1:])]
 
 
+def speech_db(audio):
+    """Level of the spoken parts, ignoring the pauses."""
+    level, _ = local.frame_db(audio, RATE)
+    return 10 * np.log10(np.mean(10 ** (level[level > level.max() - 30] / 10)))
+
+
 def decode_for_asr(audio):
     return local.samples(local.ffmpeg(audio, RATE, "anull", "-ar", "16000", "-f", "s16le"))
 
 
 def main():
     files = dict(arg.split("=", 1) for arg in sys.argv[1:] if "=" in arg)
+    only = int(sys.argv[sys.argv.index("--episode") + 1]) if "--episode" in sys.argv else None
     if not files:
         sys.exit(__doc__)
 
@@ -134,17 +144,20 @@ def main():
     fresh = {}
 
     for speaker, path in files.items():
-        lines = [line for line in data["lines"] if line["speaker"] == speaker]
+        lines = [
+            line
+            for line in data["lines"]
+            if line["speaker"] == speaker and only in (None, line["episode"])
+        ]
         if not lines:
             sys.exit(f'No speaker "{speaker}" in src/episode/script.ts.')
         pieces = [local.tighten(piece, RATE) for piece in cut_lines(whisper, decode(path, RATE), lines)]
         # One gain for the whole recording keeps the speaker's own louder and quieter lines.
-        level, _ = local.frame_db(np.concatenate(pieces), RATE)
-        speech_db = 10 * np.log10(np.mean(10 ** (level[level > level.max() - 30] / 10)))
-        gain = 10 ** ((local.TARGET_RMS_DB - speech_db) / 20)
+        gain_db = local.TARGET_RMS_DB - speech_db(np.concatenate(pieces))
 
         for line, piece in zip(lines, pieces):
-            piece = piece * gain
+            # A whispered line stays quieter than the rest, but never by more than 6 dB.
+            piece = piece * 10 ** (max(gain_db, local.TARGET_RMS_DB - 6 - speech_db(piece)) / 20)
             tokens = local.spoken(line["text"]).split()
             times, score = local.align(whisper, piece, tokens)
             captions = []

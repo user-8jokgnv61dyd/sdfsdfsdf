@@ -13,14 +13,15 @@
 Остальные кнопки в папке `windows`:
 
 - `generate-voices.bat` — заново озвучить реплики, которые вы поменяли в сценарии. В первый раз попросит ключ ElevenLabs и сохранит его в файл `.env` (в git он не попадает).
-- `render-video.bat` — собрать готовое видео в `out\episode.mp4`.
+- `render-video.bat` — собрать первую серию в `out\episode.mp4`; `render-video-2.bat` — вторую в `out\episode2.mp4`.
 
 ## Где что лежит
 
 - `src/episode/script.ts` — сценарий: сцены, реплики, какой голос ElevenLabs у какого персонажа и какие слова в субтитрах красить (`hot`).
 - `public/voiceover/` — готовая озвучка (по файлу на реплику) и `manifest.json` с длительностями и таймингом каждого слова.
 - `public/sfx/` — звуковые эффекты и фоны; откуда каждый звук, написано в `CREDITS.md`.
-- `src/episode/Episode.tsx` — сам ролик: композиция `Episode` в Studio.
+- `src/episode/Episode.tsx` — первая серия: композиция `Episode` в Studio. Общий код обеих серий (камера, субтитры, звук, графика) тоже лежит в `src/episode/`.
+- `src/episode2/` — вторая серия, композиция `Episode2`: свои сцены и рисунки (учительница, директор, потоп). Текст обеих серий — в `src/episode/script.ts`.
 - `src/episode/shots.tsx` — режиссура: камера, персонажи, гэги и звуки каждой сцены. Всё привязано к словам озвучки, поэтому после переозвучки сдвигается само.
 - `src/episode/ui.tsx` и `Captions.tsx` — графика поверх картинки: таймер, плашки правил, инфографика, субтитры.
 - `src/characters/` — Егор и Степан (спереди, сбоку, сзади), композиции `Characters` и `Turnaround-*`.
@@ -36,18 +37,20 @@ pnpm voiceover --only s3-05   # переозвучить одну реплику
 pnpm voiceover --force    # переозвучить всё
 pnpm sfx                  # пересобрать синтезированные звуки и список звуков
 pnpm backgrounds          # перерисовать фоны после правок в src/locations
-pnpm render               # out/episode.mp4
+pnpm render               # первая серия: out/episode.mp4
+pnpm render2              # вторая серия: out/episode2.mp4
 ```
 
 Озвучке нужен `ELEVENLABS_API_KEY` с правом Text to Speech: создайте `.env` по образцу `.env.example`. Ключ читается только скриптом озвучки и в видео не попадает.
 
 ### Голоса без акцента
 
-Сейчас ролик озвучен русскими голосами из библиотеки ElevenLabs: рассказчик — Stanislav, Егор — Dmitry, Степан — Evelon, директор — Mila Svetlova. Реплики сгенерированы на сайте ElevenLabs (по одному файлу на голос, все реплики персонажа подряд) и разложены по сценарию скриптом:
+Обе серии озвучены русскими голосами из библиотеки ElevenLabs: рассказчик — Stanislav, Егор — Dmitry, Степан — Evelon, учительница — Mila Svetlova, директор — Nicholas. Реплики сгенерированы на сайте ElevenLabs (по одному файлу на голос, все реплики персонажа подряд) и разложены по сценарию скриптом:
 
 ```console
 pip install numpy faster-whisper          # один раз; нужен ещё ffmpeg
-python scripts/voiceover-from-files.py narrator=stanislav.mp3 egor=dmitry.mp3 stepan=evelon.mp3 director=mila.mp3
+python scripts/voiceover-from-files.py --episode 2 narrator=stanislav.mp3 egor=dmitry.mp3 stepan=evelon.mp3 teacher=mila.mp3
+python scripts/voiceover-from-files.py director=nicholas.mp3      # без --episode: реплики директора из обеих серий подряд
 ```
 
 Скрипт сам находит каждую реплику в записи, вырезает её и размечает слова для субтитров. Можно передать только тех персонажей, чьи реплики изменились. Текст для записи берите из `src/episode/script.ts`, реплики одного персонажа — в том же порядке, каждая с новой строки.

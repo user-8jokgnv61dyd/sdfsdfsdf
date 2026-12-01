@@ -18,6 +18,7 @@ const SPEAKER: Record<SpeakerId, string> = {
   egor: "#5ad1ff",
   stepan: "#ff8a5c",
   director: "#c3b5ff",
+  teacher: "#f6a6ff",
 };
 
 const MAX_WORDS = 4;
