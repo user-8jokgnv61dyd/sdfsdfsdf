@@ -148,36 +148,39 @@ const compact = (voiceover: LineVoiceover) => {
 };
 
 // Every shot is as long as its voiceover, so the picture always follows the audio.
-export const calculateEpisodeMetadata: CalculateMetadataFunction<
-  EpisodeProps
-> = async ({ abortSignal }) => {
-  const manifest = await loadManifest(abortSignal);
-  let start = 0;
+export const metadataFor =
+  (script: EpisodeShot[]): CalculateMetadataFunction<EpisodeProps> =>
+  async ({ abortSignal }) => {
+    const manifest = await loadManifest(abortSignal);
+    let start = 0;
 
-  const shots = episode.map((shot): TimedShot => {
-    let cursor = frames(shot.leadIn ?? LEAD_IN_SECONDS);
-    const lines = shot.lines.map((line): TimedLine => {
-      // Audio made from an older version of the text is ignored until `pnpm voiceover` runs again.
-      const voiceover =
-        manifest?.lines.find(
-          (entry) => entry.id === line.id && entry.text === line.text,
-        ) ?? null;
-      const timing = voiceover ? compact(voiceover) : estimate(line.text);
-      const timed = { ...line, voiceover, from: cursor, ...timing };
-      cursor +=
-        timing.durationInFrames + frames(GAP_SECONDS + (line.pauseAfter ?? 0));
-      return timed;
+    const shots = script.map((shot): TimedShot => {
+      let cursor = frames(shot.leadIn ?? LEAD_IN_SECONDS);
+      const lines = shot.lines.map((line): TimedLine => {
+        // Audio made from an older version of the text is ignored until `pnpm voiceover` runs again.
+        const voiceover =
+          manifest?.lines.find(
+            (entry) => entry.id === line.id && entry.text === line.text,
+          ) ?? null;
+        const timing = voiceover ? compact(voiceover) : estimate(line.text);
+        const timed = { ...line, voiceover, from: cursor, ...timing };
+        cursor +=
+          timing.durationInFrames +
+          frames(GAP_SECONDS + (line.pauseAfter ?? 0));
+        return timed;
+      });
+
+      const timedShot = {
+        ...shot,
+        lines,
+        start,
+        durationInFrames: cursor + frames(shot.tail ?? TAIL_SECONDS),
+      };
+      start += timedShot.durationInFrames;
+      return timedShot;
     });
 
-    const timedShot = {
-      ...shot,
-      lines,
-      start,
-      durationInFrames: cursor + frames(shot.tail ?? TAIL_SECONDS),
-    };
-    start += timedShot.durationInFrames;
-    return timedShot;
-  });
+    return { durationInFrames: start, props: { shots } };
+  };
 
-  return { durationInFrames: start, props: { shots } };
-};
+export const calculateEpisodeMetadata = metadataFor(episode);
