@@ -3,9 +3,11 @@ import path from "node:path";
 import { watchTwitchChat } from "./chat.ts";
 import { ClipStore } from "./clips.ts";
 import {
+  channelConfig,
   channelName,
   type ChannelConfig,
   type Config,
+  normalizeChannelSettings,
   normalizeConfig,
   root,
   saveConfig,
@@ -37,14 +39,15 @@ class ChannelRunner {
     this.app = app;
     this.channel = channel;
     this.name = channelName(channel);
-    const config = app.config;
+    const config = this.config;
     // A fresh folder per start, so a removed and re-added channel never
     // shares one with the old recorder that is still shutting down.
     this.dir = path.join(app.workDir, "buffer", `${this.name}-${Date.now()}`);
     mkdirSync(this.dir, { recursive: true });
     this.detector = new HighlightDetector(config.detector, config.segmentSeconds);
-    this.recorder = new Recorder(channel.url, this.dir, tools, config, this.log, (segment) => {
-      if (!app.config.detector.audio.enabled) return;
+    // Recording settings are common to all channels, read live from app.config.
+    this.recorder = new Recorder(channel.url, this.dir, tools, app.config, this.log, (segment) => {
+      if (!this.config.detector.audio.enabled) return;
       meanVolume(tools.ffmpeg, segment.file).then((db) => {
         const trigger = this.detector.addLoudness(db, (segment.wallStart + segment.wallEnd) / 2);
         if (trigger) void this.clip(trigger);
@@ -69,6 +72,12 @@ class ChannelRunner {
 
   log = (message: string) => this.app.log(this.name, message);
 
+  // Common settings with this streamer's own on top. Looked up each time:
+  // saving settings replaces the channel objects in the config.
+  get config() {
+    return channelConfig(this.app.config, this.app.config.channels.find((c) => channelName(c) === this.name));
+  }
+
   stop() {
     this.controller.abort();
     // Give ffmpeg a moment to close its files before removing them.
@@ -90,7 +99,7 @@ class ChannelRunner {
 
   private async clip(trigger: Trigger) {
     if (!this.recorder.live || this.clipping) return;
-    const config = this.app.config;
+    const config = this.config;
     const signal = this.controller.signal;
     this.clipping = { reason: trigger.reason, stage: "жду конец момента", since: Date.now() };
     this.app.changed();
@@ -169,7 +178,7 @@ class ChannelRunner {
       history: session,
       from: segments[0].wallStart,
       to: last.wallEnd,
-      config: this.app.config,
+      config: this.config,
       log: this.log,
       out,
     });
@@ -192,6 +201,7 @@ class ChannelRunner {
         : null,
       clipping: this.clipping,
       lastClipAt: this.lastClipAt,
+      detector: this.config.detector,
     };
   }
 }
@@ -325,7 +335,7 @@ export class ClipperApp {
     });
     // Mutated in place: recorders and clips read this same object.
     Object.assign(this.config, next);
-    for (const runner of this.channels.values()) runner.detector.setOptions(this.config.detector);
+    for (const runner of this.channels.values()) runner.detector.setOptions(runner.config.detector);
     saveConfig(this.config);
     this.log(null, "Настройки сохранены");
     if (this.setup.ready && next.subtitles.model !== previousModel) {
@@ -335,6 +345,21 @@ export class ClipperApp {
         (error) => this.log(null, `Не удалось скачать модель: ${(error as Error).message}`),
       );
     }
+    this.changed();
+  }
+
+  // A streamer's own settings from the panel; replaces all of them, so a
+  // setting left out goes back to the common value.
+  updateChannelSettings(name: string, input: unknown) {
+    const channel = this.config.channels.find((c) => channelName(c) === name);
+    if (!channel) throw new Error("Нет такого канала");
+    const settings = normalizeChannelSettings(input);
+    if (Object.keys(settings).length) channel.settings = settings;
+    else delete channel.settings;
+    const runner = this.channels.get(name);
+    runner?.detector.setOptions(runner.config.detector);
+    saveConfig(this.config);
+    this.log(name, "свои настройки сохранены");
     this.changed();
   }
 
@@ -395,19 +420,19 @@ export class ClipperApp {
       setup: this.setup,
       channels: this.config.channels.map((c) => {
         const name = channelName(c);
-        return (
-          this.channels.get(name)?.status() ?? {
-            name,
-            url: c.url,
-            platform: new URL(c.url).hostname.replace(/^www\./, ""),
-            state: "starting",
-            recordedSeconds: 0,
-            chat: null,
-            loudness: null,
-            clipping: null,
-            lastClipAt: null,
-          }
-        );
+        const status = this.channels.get(name)?.status() ?? {
+          name,
+          url: c.url,
+          platform: new URL(c.url).hostname.replace(/^www\./, ""),
+          state: "starting",
+          recordedSeconds: 0,
+          chat: null,
+          loudness: null,
+          clipping: null,
+          lastClipAt: null,
+          detector: channelConfig(this.config, c).detector,
+        };
+        return { ...status, settings: c.settings ?? {} };
       }),
       clips: this.clips.clips,
       youtube: {
