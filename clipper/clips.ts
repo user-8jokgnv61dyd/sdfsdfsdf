@@ -11,7 +11,7 @@ export type ClipRecord = {
   reason: string;
   title: string | null;
   durationSeconds: number;
-  layout: "split" | "face" | "blur";
+  layout: "split" | "face" | "blur" | "image";
   youtubeId?: string;
   publishError?: string;
 };
