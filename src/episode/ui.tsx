@@ -103,19 +103,26 @@ export const Flash: React.FC<{
   );
 };
 
-export type Countdown = { seconds: number; done: boolean };
+export type Countdown = {
+  seconds: number;
+  done: boolean;
+  /** Shown when it stops, and whether stopping is good news. */
+  label: string;
+  made: boolean;
+};
 
 /** Top bar: school clock, episode badge and the countdown. */
 export const Hud: React.FC<{
+  badge: string;
   clock: string;
   lesson: string;
   countdown: Countdown | null;
-}> = ({ clock, lesson, countdown }) => {
+}> = ({ badge, clock, lesson, countdown }) => {
   const frame = useCurrentFrame();
   const urgent =
     countdown !== null && !countdown.done && countdown.seconds <= 15;
   const blink = urgent && Math.floor(frame / 8) % 2 === 0;
-  const timerColor = countdown?.done ? GREEN : RED;
+  const timerColor = countdown?.done && countdown.made ? GREEN : RED;
 
   return (
     <>
@@ -166,7 +173,7 @@ export const Hud: React.FC<{
             fontSize: 28,
           }}
         >
-          СЕРИЯ 1
+          {badge}
         </div>
       </div>
       {countdown ? (
@@ -198,14 +205,14 @@ export const Hud: React.FC<{
               backgroundColor: blink
                 ? "rgba(255,59,48,0.45)"
                 : "rgba(8,8,12,0.82)",
-              color: countdown.done ? GREEN : "#fff",
+              color: countdown.done ? timerColor : "#fff",
               fontSize: 46,
               fontVariantNumeric: "tabular-nums",
               scale: urgent ? 1 + 0.06 * Math.abs(Math.sin(frame * 0.4)) : 1,
               transformOrigin: "100% 0",
             }}
           >
-            {countdown.done ? "УСПЕЛ" : `00:${two(countdown.seconds)}`}
+            {countdown.done ? countdown.label : `00:${two(countdown.seconds)}`}
           </div>
         </div>
       ) : null}
@@ -475,7 +482,10 @@ export const Viewfinder: React.FC<{
 };
 
 /** The opening "1:00" card. */
-export const TimerCard: React.FC = () => {
+export const TimerCard: React.FC<{ time?: string; unit?: string }> = ({
+  time = "1:00",
+  unit = "МИНУТА",
+}) => {
   const frame = useCurrentFrame();
   const ring = interpolate(frame, [0, 14], [0, 1], {
     ...CLAMP,
@@ -532,7 +542,7 @@ export const TimerCard: React.FC = () => {
           scale: pop * beat,
         }}
       >
-        1:00
+        {time}
       </div>
       <div
         style={{
@@ -544,7 +554,7 @@ export const TimerCard: React.FC = () => {
           opacity: pop,
         }}
       >
-        МИНУТА
+        {unit}
       </div>
     </AbsoluteFill>
   );
@@ -1470,8 +1480,15 @@ export const Journal: React.FC<{ x: number; y: number; rotate: number }> = ({
 export const EndCard: React.FC<{
   question: [string, string];
   subscribeAt: number;
+  /** The line under the channel name. */
+  note?: string;
   children?: React.ReactNode;
-}> = ({ question, subscribeAt, children }) => {
+}> = ({
+  question,
+  subscribeAt,
+  note = "ПОДПИШИСЬ · СЕРИЯ 2 СКОРО",
+  children,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const a = useIn(2, 12, 220);
@@ -1571,7 +1588,7 @@ export const EndCard: React.FC<{
             scale: 1 + 0.05 * Math.sin(frame * 0.35),
           }}
         >
-          ПОДПИШИСЬ · СЕРИЯ 2 СКОРО
+          {note}
         </div>
       </div>
     </AbsoluteFill>

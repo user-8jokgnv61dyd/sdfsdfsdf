@@ -9,8 +9,10 @@ public/voiceover plus manifest.json with the timing of every word.
 
     pip install numpy faster-whisper            # once; ffmpeg must be on PATH
     python scripts/voiceover-from-files.py narrator=a.mp3 egor=b.mp3 stepan=c.mp3 director=d.mp3
+    python scripts/voiceover-from-files.py --episode 2 narrator=a2.mp3 teacher=t2.mp3
 
-Speakers that are left out keep the audio they have.
+Speakers that are left out keep the audio they have. With --episode a recording
+holds only that episode's lines; without it, the speaker's lines of every episode.
 """
 
 import difflib
@@ -101,7 +103,8 @@ def cut_lines(whisper, audio, lines):
     said = [local.norm(word.word) for word in heard]
     index = heard_index(wanted, said)
     # Letters, not words: a few misheard endings should not fail a short recording.
-    if difflib.SequenceMatcher(None, "".join(wanted), "".join(said)).ratio() < 0.6:
+    letters = difflib.SequenceMatcher(None, "".join(wanted), "".join(said), autojunk=False)
+    if letters.ratio() < 0.6:
         sys.exit(f'The recording for "{lines[0]["speaker"]}" does not read like its lines in the script.')
 
     cuts = [0.0]
@@ -119,6 +122,7 @@ def decode_for_asr(audio):
 
 def main():
     files = dict(arg.split("=", 1) for arg in sys.argv[1:] if "=" in arg)
+    only = int(sys.argv[sys.argv.index("--episode") + 1]) if "--episode" in sys.argv else None
     if not files:
         sys.exit(__doc__)
 
@@ -134,7 +138,11 @@ def main():
     fresh = {}
 
     for speaker, path in files.items():
-        lines = [line for line in data["lines"] if line["speaker"] == speaker]
+        lines = [
+            line
+            for line in data["lines"]
+            if line["speaker"] == speaker and only in (None, line["episode"])
+        ]
         if not lines:
             sys.exit(f'No speaker "{speaker}" in src/episode/script.ts.')
         pieces = [local.tighten(piece, RATE) for piece in cut_lines(whisper, decode(path, RATE), lines)]
