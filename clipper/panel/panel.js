@@ -17,7 +17,8 @@ const el = (tag, attrs = {}, ...children) => {
 
 function toast(message, error = false) {
   const node = el("div", { class: `toast${error ? " error" : ""}` }, message);
-  $("#toasts").append(node);
+  // An open dialog covers everything else on the page.
+  ($("#channel-dialog").open ? $("#dialog-toasts") : $("#toasts")).append(node);
   setTimeout(() => node.remove(), error ? 7000 : 3500);
 }
 
@@ -81,7 +82,7 @@ function channelCard(name) {
   const card = el("article", { class: "channel" });
   card.innerHTML = `
     <div class="channel-head">
-      <div><h3></h3><div class="sub"><a target="_blank" rel="noreferrer"></a><button class="link-button remove">убрать</button></div></div>
+      <div><h3></h3><div class="sub"><a target="_blank" rel="noreferrer"></a><button class="link-button remove">убрать</button> <span class="own-tag" hidden>свои настройки</span></div></div>
       <span class="badge"></span>
     </div>
     <div class="meters">
@@ -94,7 +95,9 @@ function channelCard(name) {
     <div class="actions">
       <button class="primary clip-now">✂ Клип сейчас</button>
       <button class="ghost show-preview">Предпросмотр</button>
+      <button class="ghost channel-settings" title="Настройки только для этого стримера">⚙ Настройки</button>
     </div>`;
+  $(".channel-settings", card).addEventListener("click", () => openChannelSettings(name));
   $(".clip-now", card).addEventListener("click", () =>
     run(
       api("POST", `/api/channels/${encodeURIComponent(name)}/clip`).then((r) =>
@@ -138,6 +141,7 @@ function renderChannels() {
     list.append(card);
     card.classList.toggle("live", ch.state === "live");
     $("h3", card).textContent = ch.name;
+    $(".own-tag", card).hidden = Object.keys(ch.settings).length === 0;
     const link = $(".channel-head a", card);
     link.href = ch.url;
     link.textContent = ch.platform;
@@ -151,7 +155,7 @@ function renderChannels() {
     const chat = $(".chat", card);
     chat.hidden = !ch.chat;
     if (ch.chat) {
-      const { minMessages, multiplier, windowSeconds, enabled } = state.config.detector.chat;
+      const { minMessages, multiplier, windowSeconds, enabled } = ch.detector.chat;
       const need = Math.max(minMessages, ch.chat.usual * multiplier) || 1;
       $("span", chat).innerHTML = enabled
         ? `Чат: <b>${ch.chat.now}</b> за ${windowSeconds} с, обычно ${ch.chat.usual}. Клип при ${Math.ceil(need)}`
@@ -163,7 +167,7 @@ function renderChannels() {
     const loud = $(".loud", card);
     loud.hidden = !ch.loudness;
     if (ch.loudness) {
-      const { thresholdDb, enabled } = state.config.detector.audio;
+      const { thresholdDb, enabled } = ch.detector.audio;
       const above = ch.loudness.usual === null ? 0 : ch.loudness.now - ch.loudness.usual;
       $("span", loud).innerHTML = enabled
         ? `Громкость: <b>${ch.loudness.now} дБ</b>${ch.loudness.usual === null ? "" : `, обычно ${ch.loudness.usual}. Клип при +${thresholdDb}`}`
@@ -300,40 +304,80 @@ const set = (obj, path, value) => {
 };
 let loadedConfig = null;
 
-function updateOutputs() {
-  for (const output of form.querySelectorAll("output[data-for]")) {
-    const input = form.querySelector(`[data-path="${output.dataset.for}"]`);
+function updateOutputs(root = form) {
+  for (const output of root.querySelectorAll("output[data-for]")) {
+    const input = root.querySelector(`[data-path="${output.dataset.for}"]`);
     output.textContent = output.dataset.for === "clip.webcamZoom" ? `×${Number(input.value).toFixed(1)}` : input.value;
+  }
+  // Rows that only make sense for one choice, like the picture for the
+  // "image instead of webcam" layout.
+  for (const row of root.querySelectorAll("[data-show-if]")) {
+    const [path, value] = row.dataset.showIf.split("=");
+    row.hidden = root.querySelector(`[data-path="${path}"]`)?.value !== value;
+  }
+}
+
+function writeField(field, value) {
+  if (field.type === "checkbox") field.checked = Boolean(value);
+  else if (field.dataset.type === "list") field.value = (value || []).join(", ");
+  else {
+    if (field.tagName === "SELECT" && ![...field.options].some((o) => o.value === String(value))) {
+      field.append(el("option", { value: String(value) }, String(value)));
+    }
+    field.value = String(value ?? "");
+  }
+  field.refresh?.();
+}
+
+function readField(field) {
+  if (field.type === "checkbox") return field.checked;
+  if (field.dataset.type === "number") return Number(field.value);
+  if (field.dataset.type === "list") return field.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+  return field.value;
+}
+
+// The picture is uploaded as soon as it's chosen; the form keeps only its
+// file name until it's saved.
+function setupImagePickers(root) {
+  for (const box of root.querySelectorAll(".image-field")) {
+    const hidden = $('[data-path="clip.image"]', box);
+    const img = $("img", box);
+    const file = $('input[type="file"]', box);
+    hidden.refresh = () => {
+      img.hidden = !hidden.value;
+      if (hidden.value) img.src = `/api/images/${encodeURIComponent(hidden.value)}`;
+    };
+    hidden.refresh();
+    file.addEventListener("change", () => {
+      const chosen = file.files[0];
+      file.value = "";
+      if (!chosen) return;
+      if (chosen.size > 8 * 1024 * 1024) return toast("Картинка больше 8 МБ", true);
+      const reader = new FileReader();
+      reader.onload = () =>
+        run(
+          api("POST", "/api/images", { data: reader.result }).then((r) => {
+            hidden.value = r.file;
+            hidden.refresh();
+            hidden.dispatchEvent(new Event("input", { bubbles: true }));
+            toast("Картинка загружена — не забудьте сохранить");
+          }),
+        );
+      reader.readAsDataURL(chosen);
+    });
   }
 }
 
 function fillSettings(config) {
   loadedConfig = config;
-  for (const field of fields) {
-    const value = get(config, field.dataset.path);
-    if (field.type === "checkbox") field.checked = Boolean(value);
-    else if (field.dataset.type === "list") field.value = (value || []).join(", ");
-    else {
-      if (field.tagName === "SELECT" && ![...field.options].some((o) => o.value === String(value))) {
-        field.append(el("option", { value: String(value) }, String(value)));
-      }
-      field.value = String(value);
-    }
-  }
+  for (const field of fields) writeField(field, get(config, field.dataset.path));
   updateOutputs();
   $("#dirty").hidden = true;
 }
 
 function readSettings() {
   const out = structuredClone(loadedConfig);
-  for (const field of fields) {
-    let value;
-    if (field.type === "checkbox") value = field.checked;
-    else if (field.dataset.type === "number") value = Number(field.value);
-    else if (field.dataset.type === "list") value = field.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
-    else value = field.value;
-    set(out, field.dataset.path, value);
-  }
+  for (const field of fields) set(out, field.dataset.path, readField(field));
   return out;
 }
 
@@ -343,8 +387,10 @@ form.addEventListener("input", () => {
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  const settings = readSettings();
+  if (settings.clip.layout === "image" && !settings.clip.image) return toast("Выберите картинку вместо вебки", true);
   run(
-    api("PUT", "/api/settings", readSettings()).then(async () => {
+    api("PUT", "/api/settings", settings).then(async () => {
       const fresh = await api("GET", "/api/state");
       fillSettings(fresh.config);
       toast("Настройки сохранены и уже работают");
@@ -352,9 +398,93 @@ form.addEventListener("submit", (event) => {
   );
 });
 $("#reset").addEventListener("click", () => fillSettings(loadedConfig));
+setupImagePickers(form);
 window.addEventListener("beforeunload", (event) => {
   if (!$("#dirty").hidden) event.preventDefault();
 });
+
+// One streamer's settings: the common rows that can be set per streamer,
+// each with an "own" switch. Without it the common value is used and shown.
+const channelDialog = $("#channel-dialog");
+const channelForm = $("#channel-form");
+let dialogChannel = null;
+
+function openChannelSettings(name) {
+  const channel = state.channels.find((c) => c.name === name);
+  if (!channel) return;
+  dialogChannel = name;
+  $("#channel-dialog-title").textContent = `Настройки для ${name}`;
+  const keys = state.options.channelSettings;
+  const common = state.config;
+  const sections = [];
+  for (const fieldset of form.querySelectorAll("fieldset")) {
+    const rows = [...fieldset.querySelectorAll(".row")].filter((row) =>
+      keys.includes($("[data-path]", row)?.dataset.path),
+    );
+    if (rows.length === 0) continue;
+    const section = el("fieldset", {}, el("legend", {}, $("legend", fieldset).textContent));
+    for (const row of rows) {
+      const clone = row.cloneNode(true);
+      const field = $("[data-path]", clone);
+      const path = field.dataset.path;
+      const own = get(channel.settings, path) !== undefined;
+      writeField(field, own ? get(channel.settings, path) : get(common, path));
+      // The picture goes with the layout switch, it has none of its own.
+      if (path === "clip.image") {
+        section.append(clone);
+        continue;
+      }
+      const toggle = el("input", { type: "checkbox" });
+      toggle.checked = own;
+      const wrap = el("div", { class: `own-row${own ? " own" : ""}`, "data-own": path }, el("label", { class: "own-label" }, toggle, "своё"), clone);
+      toggle.addEventListener("change", () => {
+        wrap.classList.toggle("own", toggle.checked);
+        if (!toggle.checked) writeField(field, get(common, path));
+        updateOutputs(channelForm);
+      });
+      field.addEventListener("input", () => {
+        toggle.checked = true;
+        wrap.classList.add("own");
+      });
+      section.append(wrap);
+    }
+    sections.push(section);
+  }
+  $("#channel-fields").replaceChildren(...sections);
+  setupImagePickers(channelForm);
+  updateOutputs(channelForm);
+  channelDialog.showModal();
+}
+
+function saveChannelSettings(settings) {
+  run(
+    api("PUT", `/api/channels/${encodeURIComponent(dialogChannel)}/settings`, settings).then(() => {
+      channelDialog.close();
+      toast(Object.keys(settings).length ? `Настройки ${dialogChannel} сохранены` : `${dialogChannel}: всё как в общих настройках`);
+    }),
+  );
+}
+
+channelForm.addEventListener("input", () => updateOutputs(channelForm));
+channelForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const settings = {};
+  for (const wrap of channelForm.querySelectorAll(".own-row.own")) {
+    const field = $("[data-path]", wrap);
+    set(settings, field.dataset.path, readField(field));
+  }
+  const layout = $('[data-path="clip.layout"]', channelForm).value;
+  const image = $('[data-path="clip.image"]', channelForm).value;
+  if (layout === "image") {
+    if (!image) return toast("Выберите картинку вместо вебки", true);
+    set(settings, "clip.image", image);
+  }
+  saveChannelSettings(settings);
+});
+$("#channel-reset").addEventListener("click", () => {
+  if (confirm(`Вернуть ${dialogChannel} все общие настройки?`)) saveChannelSettings({});
+});
+$("#channel-cancel").addEventListener("click", () => channelDialog.close());
 
 function renderYoutube() {
   $(".yt-connected").hidden = !state.youtube.connected;

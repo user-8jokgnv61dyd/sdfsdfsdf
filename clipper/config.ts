@@ -9,7 +9,35 @@ export type ChannelConfig = {
   url: string;
   // Folder and log name; derived from the URL when omitted.
   name?: string;
+  // This streamer's own values for some settings; the rest come from the
+  // common settings. Only the keys in CHANNEL_SETTINGS are kept.
+  settings?: ChannelSettings;
 };
+
+type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K];
+};
+export type ChannelSettings = DeepPartial<Pick<Config, "clip" | "subtitles" | "detector">>;
+
+// What can be set per streamer. The speech model, font and keywords stay
+// common: they're about the computer and the language, not the streamer.
+export const CHANNEL_SETTINGS = [
+  "clip.layout",
+  "clip.image",
+  "clip.webcamZoom",
+  "clip.title",
+  "clip.preRollSeconds",
+  "clip.postRollSeconds",
+  "subtitles.enabled",
+  "subtitles.fontSize",
+  "subtitles.language",
+  "detector.cooldownSeconds",
+  "detector.chat.enabled",
+  "detector.chat.minMessages",
+  "detector.chat.multiplier",
+  "detector.audio.enabled",
+  "detector.audio.thresholdDb",
+] as const;
 
 export type Privacy = "private" | "unlisted" | "public";
 
@@ -25,8 +53,11 @@ export type Config = {
     preRollSeconds: number;
     postRollSeconds: number;
     // "auto": webcam on top and game below when a webcam is found;
-    // "blur": always the whole frame over a blurred background.
-    layout: "auto" | "blur";
+    // "blur": always the whole frame over a blurred background;
+    // "image": `image` on top instead of a webcam, game below.
+    layout: "auto" | "blur" | "image";
+    // File name in <workDir>/images, uploaded from the panel.
+    image: string;
     // Name of the moment between webcam and game, taken from what was said.
     title: boolean;
     // How much closer than the whole webcam to show the faces; 1 = whole webcam.
@@ -76,7 +107,7 @@ export const defaults: Config = {
   quality: "best[height<=1080]/best",
   segmentSeconds: 2,
   bufferMinutes: 10,
-  clip: { preRollSeconds: 25, postRollSeconds: 10, layout: "auto", title: true, webcamZoom: 1.4 },
+  clip: { preRollSeconds: 25, postRollSeconds: 10, layout: "auto", image: "", title: true, webcamZoom: 1.4 },
   subtitles: { enabled: true, model: "small", language: "ru", font: "Russo One", fontSize: 78 },
   detector: {
     cooldownSeconds: 90,
@@ -178,7 +209,13 @@ export function normalizeConfig(input: unknown): Config {
   return {
     channels: (Array.isArray(c.channels) ? c.channels : [])
       .filter((ch): ch is ChannelConfig => isObject(ch) && typeof ch.url === "string" && validChannelUrl(ch.url))
-      .map((ch) => (ch.name ? { url: ch.url, name: str(ch.name, "", 60) } : { url: ch.url })),
+      .map((ch) => {
+        const out: ChannelConfig = { url: ch.url };
+        if (ch.name) out.name = str(ch.name, "", 60);
+        const settings = normalizeChannelSettings(ch.settings);
+        if (Object.keys(settings).length) out.settings = settings;
+        return out;
+      }),
     workDir: str(c.workDir, d.workDir),
     panelPort: num(c.panelPort, d.panelPort, 1024, 65535),
     quality: str(c.quality, d.quality, 100),
@@ -187,7 +224,8 @@ export function normalizeConfig(input: unknown): Config {
     clip: {
       preRollSeconds: num(c.clip.preRollSeconds, d.clip.preRollSeconds, 3, 120),
       postRollSeconds: num(c.clip.postRollSeconds, d.clip.postRollSeconds, 0, 60),
-      layout: oneOf(c.clip.layout, ["auto", "blur"], d.clip.layout),
+      layout: oneOf(c.clip.layout, ["auto", "blur", "image"], d.clip.layout),
+      image: imageName(c.clip.image),
       title: bool(c.clip.title, d.clip.title),
       webcamZoom: num(c.clip.webcamZoom, d.clip.webcamZoom, 1, 3),
     },
@@ -227,3 +265,36 @@ export function normalizeConfig(input: unknown): Config {
     },
   };
 }
+
+// Uploaded images are only ever looked up by a bare file name.
+const imageName = (v: unknown) =>
+  typeof v === "string" && /^[\w-][\w.-]{0,99}$/.test(v) ? v : "";
+
+const getPath = (obj: unknown, key: string) =>
+  key.split(".").reduce<unknown>((o, k) => (isObject(o) ? o[k] : undefined), obj);
+const setPath = (obj: Record<string, unknown>, key: string, value: unknown) => {
+  const keys = key.split(".");
+  const last = keys.pop()!;
+  let o = obj;
+  for (const k of keys) o = (o[k] ??= {}) as Record<string, unknown>;
+  o[last] = value;
+};
+
+// Keeps only the per-streamer keys that were given, clamped like the
+// common settings.
+export function normalizeChannelSettings(input: unknown): ChannelSettings {
+  if (!isObject(input)) return {};
+  const clean = normalizeConfig({ clip: input.clip, subtitles: input.subtitles, detector: input.detector });
+  const out: Record<string, unknown> = {};
+  for (const key of CHANNEL_SETTINGS) {
+    if (getPath(input, key) !== undefined) setPath(out, key, getPath(clean, key));
+  }
+  return out as ChannelSettings;
+}
+
+// The settings a channel's clips are made with.
+export function channelConfig(config: Config, channel: ChannelConfig | undefined): Config {
+  return channel?.settings ? merge(config, channel.settings) : config;
+}
+
+export const imagesDir = (config: Config) => path.resolve(root, config.workDir, "images");

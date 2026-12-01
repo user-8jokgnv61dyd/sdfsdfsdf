@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
 import type { ClipperApp } from "./app.ts";
-import { LANGUAGES, WHISPER_MODELS } from "./config.ts";
+import { CHANNEL_SETTINGS, imagesDir, LANGUAGES, WHISPER_MODELS } from "./config.ts";
 import { finishYoutubeLogin, setEnv, youtubeAuthUrl } from "./youtube.ts";
 
 const panelDir = path.join(import.meta.dirname, "panel");
@@ -27,7 +27,7 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req: IncomingMessage) {
+async function readJson(req: IncomingMessage, limit = 1_000_000) {
   // A JSON content type can't be sent by a plain HTML form on another site.
   if (!req.headers["content-type"]?.startsWith("application/json")) {
     throw new HttpError(415, "Нужен JSON");
@@ -35,7 +35,7 @@ async function readJson(req: IncomingMessage) {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 1_000_000) throw new HttpError(413, "Слишком большой запрос");
+    if (raw.length > limit) throw new HttpError(413, "Слишком большой запрос");
   }
   try {
     return JSON.parse(raw || "{}") as Record<string, unknown>;
@@ -69,6 +69,15 @@ function sendFile(req: IncomingMessage, res: ServerResponse, file: string, type:
   createReadStream(file).pipe(res);
 }
 
+// Pictures for the "image instead of webcam" layout, recognised by their
+// first bytes rather than by what the browser says they are.
+const IMAGE_KINDS = [
+  { ext: ".png", type: "image/png", magic: (b: Buffer) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+  { ext: ".jpg", type: "image/jpeg", magic: (b: Buffer) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { ext: ".webp", type: "image/webp", magic: (b: Buffer) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" },
+];
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
 export function startPanel(app: ClipperApp) {
   const port = app.config.panelPort;
   const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
@@ -81,7 +90,7 @@ export function startPanel(app: ClipperApp) {
   const fullState = () => ({
     ...app.state(),
     config: app.config,
-    options: { models: WHISPER_MODELS, languages: LANGUAGES },
+    options: { models: WHISPER_MODELS, languages: LANGUAGES, channelSettings: CHANNEL_SETTINGS },
   });
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -182,6 +191,39 @@ export function startPanel(app: ClipperApp) {
       case "POST /api/channels/:/clip":
         send(res, 200, { started: app.clipNow(parts[2]) });
         return;
+
+      case "PUT /api/channels/:/settings":
+        try {
+          app.updateChannelSettings(parts[2], await readJson(req));
+        } catch (error) {
+          if (error instanceof HttpError) throw error;
+          throw new HttpError(400, (error as Error).message);
+        }
+        send(res, 200, { ok: true });
+        return;
+
+      case "POST /api/images": {
+        const body = await readJson(req, Math.ceil(MAX_IMAGE_BYTES * 1.4));
+        const data = Buffer.from(String(body.data ?? "").replace(/^data:[^,]*,/, ""), "base64");
+        const kind = IMAGE_KINDS.find((k) => k.magic(data));
+        if (!kind) throw new HttpError(400, "Нужна картинка PNG, JPG или WEBP");
+        if (data.length > MAX_IMAGE_BYTES) throw new HttpError(413, "Картинка больше 8 МБ");
+        const dir = imagesDir(app.config);
+        mkdirSync(dir, { recursive: true });
+        const file = `image-${Date.now()}-${randomBytes(3).toString("hex")}${kind.ext}`;
+        writeFileSync(path.join(dir, file), data);
+        send(res, 200, { file });
+        return;
+      }
+
+      case "GET /api/images/:": {
+        const file = parts[2];
+        const kind = IMAGE_KINDS.find((k) => file.endsWith(k.ext));
+        const full = path.join(imagesDir(app.config), file);
+        if (!/^[\w-][\w.-]*$/.test(file) || !kind || !existsSync(full)) throw new HttpError(404, "Нет такой картинки");
+        sendFile(req, res, full, kind.type);
+        return;
+      }
 
       case "GET /api/channels/:/preview.jpg": {
         const name = parts[2];
