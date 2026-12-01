@@ -1149,15 +1149,15 @@
     {
       "id": "t-03",
       "text": "[shouting] Занято?!",
-      "hash": "cf8ab20ab46169a6558ac4e296170acb824e21e9ab7dc4b554341c931931c0c0",
-      "file": "voiceover/t-03-aa66a543.mp3",
-      "durationInSeconds": 0.86,
+      "hash": "1b8d2734dde100d8bb158b84d4611b56d5799da23cd5a8e8a9fc56700e89d542",
+      "file": "voiceover/t-03-342e19fd.mp3",
+      "durationInSeconds": 0.96,
       "captions": [
         {
           "text": "Занято?!",
           "startMs": 0,
-          "endMs": 860,
-          "timestampMs": 430,
+          "endMs": 960,
+          "timestampMs": 480,
           "confidence": null
         }
       ]
@@ -1608,6 +1608,399 @@
           "startMs": 2140,
           "endMs": 3110,
           "timestampMs": 2625,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2a-01",
+      "text": "[shouting] Кто, блядь, взял журнал?!",
+      "hash": "c53a4504e90717cd992973ba198566f1534364a333322ae23da13fd369183503",
+      "file": "voiceover/2a-01-66dc7d3c.mp3",
+      "durationInSeconds": 1.89,
+      "captions": [
+        {
+          "text": "Кто,",
+          "startMs": 0,
+          "endMs": 340,
+          "timestampMs": 170,
+          "confidence": null
+        },
+        {
+          "text": " блядь,",
+          "startMs": 340,
+          "endMs": 800,
+          "timestampMs": 570,
+          "confidence": null
+        },
+        {
+          "text": " взял",
+          "startMs": 800,
+          "endMs": 1040,
+          "timestampMs": 920,
+          "confidence": null
+        },
+        {
+          "text": " журнал?!",
+          "startMs": 1040,
+          "endMs": 1890,
+          "timestampMs": 1465,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2s-03",
+      "text": "А я знаю, где журнал.",
+      "hash": "0b35c0ffdf333577f0d449ca05e9346468e8a9b8b0ca7387c21132d20b986742",
+      "file": "voiceover/2s-03-b0f1c989.mp3",
+      "durationInSeconds": 1.45,
+      "captions": [
+        {
+          "text": "А",
+          "startMs": 0,
+          "endMs": 120,
+          "timestampMs": 60,
+          "confidence": null
+        },
+        {
+          "text": " я",
+          "startMs": 120,
+          "endMs": 260,
+          "timestampMs": 190,
+          "confidence": null
+        },
+        {
+          "text": " знаю,",
+          "startMs": 260,
+          "endMs": 540,
+          "timestampMs": 400,
+          "confidence": null
+        },
+        {
+          "text": " где",
+          "startMs": 700,
+          "endMs": 780,
+          "timestampMs": 740,
+          "confidence": null
+        },
+        {
+          "text": " журнал.",
+          "startMs": 780,
+          "endMs": 1450,
+          "timestampMs": 1115,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2s-04",
+      "text": "[whispers] Молчи, сука.",
+      "hash": "03a50e1f50d13518e3998b55be3e9d57e03e69937faa5aefe1f2ac81fce972f1",
+      "file": "voiceover/2s-04-317e8d51.mp3",
+      "durationInSeconds": 1.27,
+      "captions": [
+        {
+          "text": "Молчи,",
+          "startMs": 0,
+          "endMs": 560,
+          "timestampMs": 280,
+          "confidence": null
+        },
+        {
+          "text": " сука.",
+          "startMs": 680,
+          "endMs": 1270,
+          "timestampMs": 975,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2s-05",
+      "text": "В учительском туалете.",
+      "hash": "4e02f64c7ef274f756d18049b5a0be87cf01f9969faa84b2e5bab15795cf0c16",
+      "file": "voiceover/2s-05-e778e26f.mp3",
+      "durationInSeconds": 1.43,
+      "captions": [
+        {
+          "text": "В",
+          "startMs": 0,
+          "endMs": 200,
+          "timestampMs": 100,
+          "confidence": null
+        },
+        {
+          "text": " учительском",
+          "startMs": 200,
+          "endMs": 700,
+          "timestampMs": 450,
+          "confidence": null
+        },
+        {
+          "text": " туалете.",
+          "startMs": 700,
+          "endMs": 1430,
+          "timestampMs": 1065,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2f-04",
+      "text": "[shouting] Да ёб твою мать!",
+      "hash": "47c9d99cbe5b6981f4670579e0f6757373071447b056a5b4877cd716fd6b81d5",
+      "file": "voiceover/2f-04-a61119c5.mp3",
+      "durationInSeconds": 1.59,
+      "captions": [
+        {
+          "text": "Да",
+          "startMs": 0,
+          "endMs": 200,
+          "timestampMs": 100,
+          "confidence": null
+        },
+        {
+          "text": " ёб",
+          "startMs": 200,
+          "endMs": 660,
+          "timestampMs": 430,
+          "confidence": null
+        },
+        {
+          "text": " твою",
+          "startMs": 660,
+          "endMs": 1020,
+          "timestampMs": 840,
+          "confidence": null
+        },
+        {
+          "text": " мать!",
+          "startMs": 1020,
+          "endMs": 1590,
+          "timestampMs": 1305,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2r-04",
+      "text": "[shouting] Какая падла это сделала?!",
+      "hash": "90d5bcbbb72cd66d5b2b4b7161818ca8a9f316c8a40327702a1b8d044a2ff6c8",
+      "file": "voiceover/2r-04-e401d410.mp3",
+      "durationInSeconds": 2.09,
+      "captions": [
+        {
+          "text": "Какая",
+          "startMs": 0,
+          "endMs": 600,
+          "timestampMs": 300,
+          "confidence": null
+        },
+        {
+          "text": " падла",
+          "startMs": 600,
+          "endMs": 1200,
+          "timestampMs": 900,
+          "confidence": null
+        },
+        {
+          "text": " это",
+          "startMs": 1200,
+          "endMs": 1340,
+          "timestampMs": 1270,
+          "confidence": null
+        },
+        {
+          "text": " сделала?!",
+          "startMs": 1340,
+          "endMs": 2090,
+          "timestampMs": 1715,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2v-03",
+      "text": "[whispers] Охуеть. Ни одной двойки.",
+      "hash": "713aee90fefc1cb226851d3c662024543eafa560532b188e69f7aca6d28852b2",
+      "file": "voiceover/2v-03-83501d93.mp3",
+      "durationInSeconds": 2.94,
+      "captions": [
+        {
+          "text": "Охуеть.",
+          "startMs": 0,
+          "endMs": 1540,
+          "timestampMs": 770,
+          "confidence": null
+        },
+        {
+          "text": " Ни",
+          "startMs": 1540,
+          "endMs": 1760,
+          "timestampMs": 1650,
+          "confidence": null
+        },
+        {
+          "text": " одной",
+          "startMs": 1760,
+          "endMs": 2080,
+          "timestampMs": 1920,
+          "confidence": null
+        },
+        {
+          "text": " двойки.",
+          "startMs": 2080,
+          "endMs": 2940,
+          "timestampMs": 2510,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2v-05",
+      "text": "[whispers] Не благодари.",
+      "hash": "b05072d31ec7a760a4d0a92165919f8f1992d5dbfe8f9b4de4f3f85ed97ca23a",
+      "file": "voiceover/2v-05-7d4a236a.mp3",
+      "durationInSeconds": 0.97,
+      "captions": [
+        {
+          "text": "Не",
+          "startMs": 0,
+          "endMs": 176,
+          "timestampMs": 88,
+          "confidence": null
+        },
+        {
+          "text": " благодари.",
+          "startMs": 176,
+          "endMs": 970,
+          "timestampMs": 573,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2e-01",
+      "text": "Раз оценок нет — контрольную пишут все. Сейчас же.",
+      "hash": "f2bfc24d39fe7bb85c77b74fcf1d94ebb35c09bf6d08ed5879a316b2e2d5b135",
+      "file": "voiceover/2e-01-559e8498.mp3",
+      "durationInSeconds": 3.88,
+      "captions": [
+        {
+          "text": "Раз",
+          "startMs": 0,
+          "endMs": 320,
+          "timestampMs": 160,
+          "confidence": null
+        },
+        {
+          "text": " оценок",
+          "startMs": 320,
+          "endMs": 780,
+          "timestampMs": 550,
+          "confidence": null
+        },
+        {
+          "text": " нет",
+          "startMs": 780,
+          "endMs": 1000,
+          "timestampMs": 890,
+          "confidence": null
+        },
+        {
+          "text": " —",
+          "startMs": 1000,
+          "endMs": 1160,
+          "timestampMs": 1080,
+          "confidence": null
+        },
+        {
+          "text": " контрольную",
+          "startMs": 1300,
+          "endMs": 1920,
+          "timestampMs": 1610,
+          "confidence": null
+        },
+        {
+          "text": " пишут",
+          "startMs": 1920,
+          "endMs": 2320,
+          "timestampMs": 2120,
+          "confidence": null
+        },
+        {
+          "text": " все.",
+          "startMs": 2320,
+          "endMs": 2780,
+          "timestampMs": 2550,
+          "confidence": null
+        },
+        {
+          "text": " Сейчас",
+          "startMs": 2920,
+          "endMs": 3360,
+          "timestampMs": 3140,
+          "confidence": null
+        },
+        {
+          "text": " же.",
+          "startMs": 3360,
+          "endMs": 3880,
+          "timestampMs": 3620,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2e-03",
+      "text": "Беги, мудила.",
+      "hash": "2e3e5d7b712657a2d0ac6140bd4544f9307479f4da4ab6fde72ab6a07501ba5b",
+      "file": "voiceover/2e-03-ca5d7bdc.mp3",
+      "durationInSeconds": 1.21,
+      "captions": [
+        {
+          "text": "Беги,",
+          "startMs": 0,
+          "endMs": 520,
+          "timestampMs": 260,
+          "confidence": null
+        },
+        {
+          "text": " мудила.",
+          "startMs": 520,
+          "endMs": 1210,
+          "timestampMs": 865,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2e-05",
+      "text": "[shouting] Степан, ты покойник!",
+      "hash": "c0cd12c1b976bf25c367a6cea74ac148ccb5f5f25d4aa50a57fe00797c4d2534",
+      "file": "voiceover/2e-05-c7669599.mp3",
+      "durationInSeconds": 1.84,
+      "captions": [
+        {
+          "text": "Степан,",
+          "startMs": 0,
+          "endMs": 640,
+          "timestampMs": 320,
+          "confidence": null
+        },
+        {
+          "text": " ты",
+          "startMs": 840,
+          "endMs": 940,
+          "timestampMs": 890,
+          "confidence": null
+        },
+        {
+          "text": " покойник!",
+          "startMs": 940,
+          "endMs": 1840,
+          "timestampMs": 1390,
           "confidence": null
         }
       ]
