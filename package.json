@@ -32,6 +32,7 @@
     "voiceover": "node --env-file-if-exists=.env scripts/generate-voiceover.ts",
     "backgrounds": "node scripts/render-backgrounds.ts",
     "render": "remotion render Episode out/episode.mp4",
+    "render2": "remotion render Episode2 out/episode2.mp4",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src scripts && tsc",
