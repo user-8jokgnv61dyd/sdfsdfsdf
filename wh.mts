@@ -1,0 +1,1 @@
+import { installWhisperCpp, downloadWhisperModel } from "@remotion/install-whisper-cpp"; await installWhisperCpp({ to: "tools/whisper.cpp", version: "1.5.5", printOutput: false }); console.log("built"); await downloadWhisperModel({ model: "small", folder: "tools/whisper.cpp", printOutput: false }); console.log("model ok");
