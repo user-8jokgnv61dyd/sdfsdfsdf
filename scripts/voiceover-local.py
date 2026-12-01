@@ -42,6 +42,7 @@ CAST = {
     "egor": {"voice": "voices/friend.wav", "speed": 1.0, "pitch": 0.8},
     "stepan": {"voice": "Suad Qasim", "speed": 1.1, "pitch": 1.0},
     "director": {"voice": "Baldur Sanjin", "speed": 1.05, "pitch": 1.0},
+    "teacher": {"voice": "Claribel Dervla", "speed": 1.05, "pitch": 1.0},
 }
 # Delivery cues the model cannot act out are approximated with level.
 CUE_GAIN_DB = {"whispers": -5.0, "shouting": 2.5}

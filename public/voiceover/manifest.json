@@ -1149,15 +1149,15 @@
     {
       "id": "t-03",
       "text": "[shouting] Занято?!",
-      "hash": "cf8ab20ab46169a6558ac4e296170acb824e21e9ab7dc4b554341c931931c0c0",
-      "file": "voiceover/t-03-aa66a543.mp3",
-      "durationInSeconds": 0.86,
+      "hash": "1b8d2734dde100d8bb158b84d4611b56d5799da23cd5a8e8a9fc56700e89d542",
+      "file": "voiceover/t-03-342e19fd.mp3",
+      "durationInSeconds": 0.96,
       "captions": [
         {
           "text": "Занято?!",
           "startMs": 0,
-          "endMs": 860,
-          "timestampMs": 430,
+          "endMs": 960,
+          "timestampMs": 480,
           "confidence": null
         }
       ]
@@ -1608,6 +1608,115 @@
           "startMs": 2140,
           "endMs": 3110,
           "timestampMs": 2625,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2r-04",
+      "text": "[shouting] Какая падла это сделала?!",
+      "hash": "90d5bcbbb72cd66d5b2b4b7161818ca8a9f316c8a40327702a1b8d044a2ff6c8",
+      "file": "voiceover/2r-04-e401d410.mp3",
+      "durationInSeconds": 2.09,
+      "captions": [
+        {
+          "text": "Какая",
+          "startMs": 0,
+          "endMs": 600,
+          "timestampMs": 300,
+          "confidence": null
+        },
+        {
+          "text": " падла",
+          "startMs": 600,
+          "endMs": 1200,
+          "timestampMs": 900,
+          "confidence": null
+        },
+        {
+          "text": " это",
+          "startMs": 1200,
+          "endMs": 1340,
+          "timestampMs": 1270,
+          "confidence": null
+        },
+        {
+          "text": " сделала?!",
+          "startMs": 1340,
+          "endMs": 2090,
+          "timestampMs": 1715,
+          "confidence": null
+        }
+      ]
+    },
+    {
+      "id": "2e-01",
+      "text": "Раз оценок нет — контрольную пишут все. Сейчас же.",
+      "hash": "f2bfc24d39fe7bb85c77b74fcf1d94ebb35c09bf6d08ed5879a316b2e2d5b135",
+      "file": "voiceover/2e-01-559e8498.mp3",
+      "durationInSeconds": 3.88,
+      "captions": [
+        {
+          "text": "Раз",
+          "startMs": 0,
+          "endMs": 320,
+          "timestampMs": 160,
+          "confidence": null
+        },
+        {
+          "text": " оценок",
+          "startMs": 320,
+          "endMs": 780,
+          "timestampMs": 550,
+          "confidence": null
+        },
+        {
+          "text": " нет",
+          "startMs": 780,
+          "endMs": 1000,
+          "timestampMs": 890,
+          "confidence": null
+        },
+        {
+          "text": " —",
+          "startMs": 1000,
+          "endMs": 1160,
+          "timestampMs": 1080,
+          "confidence": null
+        },
+        {
+          "text": " контрольную",
+          "startMs": 1300,
+          "endMs": 1920,
+          "timestampMs": 1610,
+          "confidence": null
+        },
+        {
+          "text": " пишут",
+          "startMs": 1920,
+          "endMs": 2320,
+          "timestampMs": 2120,
+          "confidence": null
+        },
+        {
+          "text": " все.",
+          "startMs": 2320,
+          "endMs": 2780,
+          "timestampMs": 2550,
+          "confidence": null
+        },
+        {
+          "text": " Сейчас",
+          "startMs": 2920,
+          "endMs": 3360,
+          "timestampMs": 3140,
+          "confidence": null
+        },
+        {
+          "text": " же.",
+          "startMs": 3360,
+          "endMs": 3880,
+          "timestampMs": 3620,
           "confidence": null
         }
       ]
