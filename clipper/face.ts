@@ -170,55 +170,69 @@ export function findWebcamFaces(frames: Box[][]): Box[] {
 
 export type Frames = { gray: Uint8Array[]; width: number; height: number };
 
-// Finds the webcam overlay's rectangle around the faces: the nearest long
-// straight edge on each side that holds across all sampled frames. Sides
-// without such an edge stay null.
-export function findWebcamRect(frames: Frames, faces: Box[]) {
-  const { gray, width: fw, height: fh } = frames;
-  if (gray.length === 0 || faces.length === 0) return null;
+// Finds the webcam overlay's rectangle around the faces: on each side, the
+// nearest long straight edge that holds on most frames. Only frames that
+// show the webcam face are used, so scene transitions don't hide the edges.
+// Sides without such an edge stay null.
+export function findWebcamRect(pictures: Frames, faces: Box[], frames?: Box[][]) {
+  const { width: fw, height: fh } = pictures;
+  if (faces.length === 0) return null;
+  const main = faces[0];
+  const gray = pictures.gray.filter((_, i) => !frames || frames[i]?.some((f) => iou(f, main) > 0.2));
+  if (gray.length === 0) return null;
   const fx1 = Math.min(...faces.map((f) => f.x)) * fw;
   const fy1 = Math.min(...faces.map((f) => f.y)) * fh;
   const fx2 = Math.max(...faces.map((f) => f.x + f.w)) * fw;
   const fy2 = Math.max(...faces.map((f) => f.y + f.h)) * fh;
-  const faceW = fx2 - fx1;
-  const faceH = fy2 - fy1;
+  const faceW = main.w * fw;
+  const faceH = main.h * fh;
   const px = (g: Uint8Array, x: number, y: number) => g[y * fw + x];
-  const THRESHOLD = 20;
-  const NEEDED = 0.75;
 
-  // Share of the span (over all frames) where brightness jumps between line
-  // `at` and the one before it.
-  const strength = (vertical: boolean, at: number, from: number, to: number) => {
-    let hits = 0;
-    let total = 0;
+  // Share of frames on which most of the span has a brightness jump between
+  // line `at` and the one before it.
+  const isEdge = (vertical: boolean, at: number, from: number, to: number) => {
+    const limit = vertical ? fh : fw;
+    const a0 = Math.max(0, Math.round(from));
+    const a1 = Math.min(limit, Math.round(to));
+    if (a1 - a0 < 4) return false;
+    let good = 0;
     for (const g of gray) {
-      for (let i = Math.max(0, Math.round(from)); i < Math.min(vertical ? fh : fw, Math.round(to)); i++) {
+      let hits = 0;
+      for (let i = a0; i < a1; i++) {
         const a = vertical ? px(g, at, i) : px(g, i, at);
         const b = vertical ? px(g, at - 1, i) : px(g, i, at - 1);
-        if (Math.abs(a - b) > THRESHOLD) hits++;
-        total++;
+        if (Math.abs(a - b) > 18) hits++;
       }
+      if (hits / (a1 - a0) >= 0.6) good++;
     }
-    return total ? hits / total : 0;
+    return good / gray.length >= 0.7;
   };
 
   const search = (vertical: boolean, start: number, end: number, from: number, to: number) => {
     const step = start < end ? 1 : -1;
     const limit = vertical ? fw : fh;
     for (let at = Math.round(start); at !== Math.round(end); at += step) {
-      if (at <= 0 || at >= limit) return at <= 0 ? 0 : limit;
-      if (strength(vertical, at, from, to) >= NEEDED) return at;
+      if (at <= 0) return 0;
+      if (at >= limit) return limit;
+      if (isEdge(vertical, at, from, to)) return at;
     }
     return null;
   };
 
-  // Rows/columns to test along: across the face, where the overlay surely is.
-  const rows: [number, number] = [fy1 - faceH * 0.3, fy2 + faceH * 0.3];
-  const cols: [number, number] = [fx1 - faceW * 0.2, fx2 + faceW * 0.2];
-  const left = search(true, fx1 - faceW * 0.3, fx1 - faceW * 4, ...rows);
-  const right = search(true, fx2 + faceW * 0.3, fx2 + faceW * 4, ...rows);
-  const top = search(false, fy1 - faceH * 0.4, fy1 - faceH * 3, ...cols);
-  const bottom = search(false, fy2 + faceH * 0.4, fy2 + faceH * 4, ...cols);
+  // Top first: above the head there is usually just wall, so the border is
+  // clean. Then the sides along a tall strip from that border down past the
+  // shoulders, where room details are too short to pass for a border. Then
+  // the bottom along the whole width. The search starts clear of the head so
+  // hair and headphones don't count.
+  const top = search(false, fy1 - faceH * 0.6, fy1 - faceH * 6, fx1 - faceW, fx2 + faceW);
+  const rowSpan: [number, number] = [top !== null ? top + 4 : fy1 - faceH, fy2 + faceH];
+  const left = search(true, fx1 - faceW * 1.2, fx1 - faceW * 12, ...rowSpan);
+  const right = search(true, fx2 + faceW * 1.2, fx2 + faceW * 12, ...rowSpan);
+  const colSpan: [number, number] = [
+    left !== null ? left + 4 : fx1 - faceW,
+    right !== null ? right - 4 : fx2 + faceW,
+  ];
+  const bottom = search(false, fy2 + faceH * 0.8, fy2 + faceH * 8, ...colSpan);
   // Stay a couple of pixels inside the border so it doesn't show.
   return {
     left: left === null ? null : (left + 2) / fw,
