@@ -1,0 +1,11 @@
+
+> remotion-elevenlabs@1.0.0 clipper /tmp/hoplite/workspace
+> node --env-file-if-exists=.env clipper/index.ts
+
+.env not found. Continuing without it.
+Панель управления: http://127.0.0.1:4545
+17:34:26 Проверяю ffmpeg и yt-dlp (в первый раз скачиваются)...
+17:34:27 Проверяю распознавание речи (в первый раз скачивается модель)...
+17:34:27 Готово, слежу за каналами
+17:36:52 Настройки сохранены
+17:37:10 Настройки сохранены
