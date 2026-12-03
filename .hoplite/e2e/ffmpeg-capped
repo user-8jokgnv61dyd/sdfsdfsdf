@@ -1,0 +1,2 @@
+#!/bin/sh
+exec prlimit --as=3500000000 ffmpeg "$@"
